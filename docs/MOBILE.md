@@ -98,6 +98,7 @@ Diseños propios de ICARUS (`build/icons/*.svg`), no logotipos de otros navegado
 - Siempre arriba y fija en los tres estilos: atrás, recargar/detener, barra de direcciones con la estrella de favoritos, contador de pestañas y menú. En pantallas de 600 dp o más, también Adelante y Shield; en teléfonos están en el menú (fila superior: Adelante, Favorito, Compartir, Información del sitio).
 - La ventana se dibuja de borde a borde y la columna aplica los márgenes de la barra de estado, los recortes de pantalla, la barra de navegación y el teclado (`safeArea()`), así que la barra no se solapa con la barra de estado y el teclado encoge el contenido en lugar de taparlo.
 - Favoritos: `BookmarksStore` (núcleo, `bookmarks.json`) con las reglas de escritorio; pantalla «Favoritos» por carpetas con búsqueda, abrir, editar (nombre, carpeta o carpeta nueva) y eliminar.
+- Subir archivos desde formularios web (`<input type="file">`): `MainActivity` construye el intent del selector en vez de usar `FileChooserParams.createIntent()`, porque ese deja las extensiones del `accept` (p. ej. `.xml`) como tipo MIME y el selector de Android las muestra en gris. `FileChooser.resolveAcceptTypes` (núcleo, con pruebas) convierte cada extensión a su MIME real y añade los equivalentes con los que el sistema etiqueta el mismo contenido (XML como `text/xml` o `application/xml`); una extensión desconocida o `*/*` no filtra nada. Respeta la selección múltiple (`EXTRA_ALLOW_MULTIPLE`) y sigue aceptando PDF, TXT, JSON, ZIP e imágenes.
 
 ## Pruebas
 

@@ -28,6 +28,7 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.inputmethod.EditorInfo
 import android.webkit.HttpAuthHandler
+import android.webkit.MimeTypeMap
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -42,6 +43,7 @@ import android.window.OnBackInvokedDispatcher
 import io.github.saaqes.icarusbrowser.core.AddressRebase
 import io.github.saaqes.icarusbrowser.core.BookmarksStore
 import io.github.saaqes.icarusbrowser.core.CustomAddress
+import io.github.saaqes.icarusbrowser.core.FileChooser
 import io.github.saaqes.icarusbrowser.core.CustomAddresses
 import io.github.saaqes.icarusbrowser.core.InputResolution
 import io.github.saaqes.icarusbrowser.core.InputResolver
@@ -1054,13 +1056,40 @@ class MainActivity : Activity(), TabHost {
     override fun showFileChooser(callback: ValueCallback<Array<Uri>>, params: WebChromeClient.FileChooserParams): Boolean {
         fileCallback?.onReceiveValue(null)
         fileCallback = callback
+        // Intent propio: convierte el `accept` (incluidas extensiones como `.xml`) a tipos MIME
+        // reales. El createIntent() de WebView pasa `.xml` tal cual y el selector deja los XML en
+        // gris; si por lo que sea falla, se recurre al intent original de WebView.
         return try {
-            startActivityForResult(params.createIntent(), REQUEST_FILE)
+            startActivityForResult(fileChooserIntent(params), REQUEST_FILE)
             true
         } catch (_: ActivityNotFoundException) {
-            fileCallback = null
-            showMessage("No hay ninguna app para elegir archivos.")
-            false
+            try {
+                startActivityForResult(params.createIntent(), REQUEST_FILE)
+                true
+            } catch (_: ActivityNotFoundException) {
+                fileCallback = null
+                showMessage("No hay ninguna app para elegir archivos.")
+                false
+            }
+        }
+    }
+
+    /**
+     * Selector de archivos a partir de `accept` y del modo de la página. Siempre pide `*/*` y
+     * limita con EXTRA_MIME_TYPES (lista vacía = cualquier archivo), para que las extensiones y los
+     * tipos equivalentes (XML como text/xml o application/xml) no salgan deshabilitados.
+     */
+    private fun fileChooserIntent(params: WebChromeClient.FileChooserParams): Intent {
+        val mimeTypes = FileChooser.resolveAcceptTypes(params.acceptTypes?.toList().orEmpty()) { ext ->
+            MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext.lowercase())
+        }
+        return Intent(Intent.ACTION_GET_CONTENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            if (mimeTypes.isNotEmpty()) putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes.toTypedArray())
+            if (params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            }
         }
     }
 
