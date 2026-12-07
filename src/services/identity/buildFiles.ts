@@ -44,6 +44,21 @@ function replaceOnce(text: string, pattern: RegExp, replacement: string, what: s
   return text.replace(pattern, replacement);
 }
 
+/**
+ * Git en Windows (core.autocrlf) puede dar los archivos con finales de línea CRLF: se
+ * transforman con LF y se devuelven con los finales que tenían.
+ */
+function keepingLineEndings(text: string, transform: (lf: string) => string): string {
+  const crlf = text.includes('\r\n');
+  const result = transform(crlf ? text.replace(/\r\n/g, '\n') : text);
+  return crlf ? result.replace(/\n/g, '\r\n') : result;
+}
+
+/** Un archivo generado entero (con LF), con los finales de línea del archivo que sustituye. */
+export function matchLineEndings(generated: string, current: string): string {
+  return current.includes('\r\n') ? generated.replace(/\r?\n/g, '\r\n') : generated;
+}
+
 /* -------------------------------- Escritorio -------------------------------- */
 
 const YAML_STRING = String.raw`"(?:[^"\\]|\\.)*"`;
@@ -54,6 +69,10 @@ const YAML_STRING = String.raw`"(?:[^"\\]|\\.)*"`;
  * Dock, el menú de macOS y la entrada de Linux; y el título del .dmg.
  */
 export function applyBuilderIdentity(yml: string, identity: BuildIdentity): string {
+  return keepingLineEndings(yml, (lf) => builderIdentity(lf, identity));
+}
+
+function builderIdentity(yml: string, identity: BuildIdentity): string {
   const name = identity.name ?? ORIGINAL_APP_NAME;
   const ico = identity.icon ? IDENTITY_ICON_FILES.desktopIco : 'build/icon.ico';
   const png = identity.icon ? IDENTITY_ICON_FILES.desktopPng : 'build/icon.png';
@@ -86,7 +105,7 @@ export function androidString(text: string): string {
 /** strings.xml: nombre de la app (bajo el icono con la identidad o con el estilo ICARUS). */
 export function applyAndroidStrings(xml: string, identity: BuildIdentity): string {
   const name = androidString(identity.name ?? ORIGINAL_MOBILE_NAME);
-  return replaceOnce(xml, /<string name="app_name">[^<]*<\/string>/, `<string name="app_name">${name}</string>`, 'app_name en strings.xml');
+  return keepingLineEndings(xml, (lf) => replaceOnce(lf, /<string name="app_name">[^<]*<\/string>/, `<string name="app_name">${name}</string>`, 'app_name en strings.xml'));
 }
 
 /** values/identity.xml: si la app usa una identidad personalizada y el fondo de su icono. */
@@ -125,6 +144,10 @@ export function androidAdaptiveIcon(identity: BuildIdentity): string {
 
 /** project.yml (XcodeGen): nombre bajo el icono, icono principal y marca de identidad. */
 export function applyIosProject(yml: string, identity: BuildIdentity): string {
+  return keepingLineEndings(yml, (lf) => iosProject(lf, identity));
+}
+
+function iosProject(yml: string, identity: BuildIdentity): string {
   const custom = identity.name !== null || identity.icon;
   let text = replaceOnce(
     yml,

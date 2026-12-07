@@ -1075,8 +1075,8 @@ class MainActivity : Activity(), TabHost {
     }
 
     /**
-     * Selector de archivos a partir de `accept` y del modo de la página. Siempre pide `*/*` y
-     * limita con EXTRA_MIME_TYPES (lista vacía = cualquier archivo), para que las extensiones y los
+     * Selector de archivos a partir de `accept` y del modo de la página. Siempre pide cualquier
+     * tipo (el comodín de todos los MIME) y limita con EXTRA_MIME_TYPES (lista vacía = cualquier archivo), para que las extensiones y los
      * tipos equivalentes (XML como text/xml o application/xml) no salgan deshabilitados.
      */
     private fun fileChooserIntent(params: WebChromeClient.FileChooserParams): Intent {

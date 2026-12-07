@@ -33,11 +33,11 @@ object FileChooser {
 
     /**
      * `accept` → lista de MIME para `Intent.EXTRA_MIME_TYPES`. Acepta MIME (`application/xml`),
-     * comodines (`image/*`) y extensiones (`.xml`, o `xml` suelto). Varios tokens pueden venir en
+     * comodines (`image/` con asterisco) y extensiones (`.xml`, o `xml` suelto). Varios tokens pueden venir en
      * una sola cadena separados por comas.
      *
      * Devuelve **lista vacía = sin filtro** (cualquier archivo). Se usa ese comportamiento seguro
-     * cuando la página no pide nada, pide `*/*`, o usa una extensión que el sistema no reconoce:
+     * cuando la página no pide nada, pide el comodín de todos los tipos, o usa una extensión que el sistema no reconoce:
      * más vale mostrar todos los archivos que dejarlos todos en gris.
      *
      * @param resolveExtension convierte una extensión sin punto (`"xml"`) a su MIME, o null.

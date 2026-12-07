@@ -102,7 +102,8 @@ function expectedTexts(identity, background) {
     const full = join(projectDir, path);
     const current = existsSync(full) ? readFileSync(full, 'utf8') : '';
     try {
-      return { path, full, current, expected: transform(current, identity, { background }) };
+      // Con los finales de línea que ya tenga el archivo (CRLF con Git en Windows).
+      return { path, full, current, expected: files.matchLineEndings(transform(current, identity, { background }), current) };
     } catch (error) {
       fail(`${path}: ${error.message}. ¿Se editó a mano? Ver docs/IDENTITY.md.`);
     }

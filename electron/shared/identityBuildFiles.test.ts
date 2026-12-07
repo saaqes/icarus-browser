@@ -9,12 +9,15 @@ import {
   applyAndroidStrings,
   applyBuilderIdentity,
   applyIosProject,
+  matchLineEndings,
   ORIGINAL_BUILD_IDENTITY,
   type BuildIdentity,
 } from '../../src/services/identity/buildFiles';
 
 const root = join(__dirname, '..', '..');
-const read = (path: string) => readFileSync(join(root, path), 'utf8');
+// Con LF, como en el repositorio: Git en Windows (core.autocrlf) puede darlos con CRLF.
+const read = (path: string) => readFileSync(join(root, path), 'utf8').replace(/\r\n/g, '\n');
+const crlf = (text: string) => text.replace(/\n/g, '\r\n');
 const custom: BuildIdentity = { name: "Nova d'Ana & Co", icon: true };
 
 describe('identidad original', () => {
@@ -36,6 +39,20 @@ describe('identidad original', () => {
     expect(applyBuilderIdentity(applyBuilderIdentity(yml, custom), ORIGINAL_BUILD_IDENTITY)).toBe(yml);
     const project = read('mobile/ios/App/project.yml');
     expect(applyIosProject(applyIosProject(project, custom), ORIGINAL_BUILD_IDENTITY)).toBe(project);
+  });
+
+  it('respeta los finales de línea CRLF (Git en Windows)', () => {
+    const yml = crlf(read('electron-builder.yml'));
+    expect(applyBuilderIdentity(yml, ORIGINAL_BUILD_IDENTITY)).toBe(yml);
+    expect(applyBuilderIdentity(yml, custom)).toBe(crlf(applyBuilderIdentity(read('electron-builder.yml'), custom)));
+    const strings = crlf(read('mobile/android/app/src/main/res/values/strings.xml'));
+    expect(applyAndroidStrings(strings, custom)).toBe(crlf(applyAndroidStrings(read('mobile/android/app/src/main/res/values/strings.xml'), custom)));
+    const project = crlf(read('mobile/ios/App/project.yml'));
+    expect(applyIosProject(applyIosProject(project, custom), ORIGINAL_BUILD_IDENTITY)).toBe(project);
+    const values = androidIdentityValues(ORIGINAL_BUILD_IDENTITY);
+    expect(matchLineEndings(values, crlf(values))).toBe(crlf(values));
+    expect(matchLineEndings(values, values)).toBe(values);
+    expect(matchLineEndings(values, '')).toBe(values);
   });
 });
 
