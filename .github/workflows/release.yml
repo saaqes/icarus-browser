@@ -50,6 +50,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:electron
+      - run: node scripts/release/version.mjs sync
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
@@ -57,26 +58,17 @@ jobs:
           HAS_KEYSTORE: ${{ secrets.ICARUS_KEYSTORE_BASE64 != '' && secrets.ICARUS_KEYSTORE_PASSWORD != '' && secrets.ICARUS_KEY_ALIAS != '' && secrets.ICARUS_KEY_PASSWORD != '' }}
         run: node scripts/release/plan.mjs
 
-  ci:
-    needs: plan
-    uses: ./.github/workflows/ci.yml
   windows:
     needs: plan
     uses: ./.github/workflows/windows.yml
-  macos:
-    needs: plan
-    uses: ./.github/workflows/macos.yml
   android:
     needs: plan
     uses: ./.github/workflows/android.yml
     secrets: inherit
-  ios:
-    needs: plan
-    uses: ./.github/workflows/ios.yml
 
   publish:
     name: Publicar (o crear el borrador)
-    needs: [plan, ci, windows, macos, android, ios]
+    needs: [plan, windows, android]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: release
@@ -108,7 +100,8 @@ jobs:
           cd release
           ls -l
           for sums in SHA256SUMS*.txt; do sha256sum -c "$sums"; done
-          ls "ICARUS-Browser-$VERSION-ios-simulador.zip" >/dev/null
+          test -s "ICARUS-Browser-$VERSION-android.apk"
+          test -s "ICARUS-Browser-Setup-$VERSION.exe"
 
       - name: Notas de la versión
         run: |
@@ -127,11 +120,7 @@ jobs:
             echo "| Plataforma | Archivo | Actualizaciones |"
             echo "| --- | --- | --- |"
             echo "| Windows 10/11 x64 | \`ICARUS-Browser-Setup-$VERSION.exe\` (instalador) o \`ICARUS-Browser-$VERSION-win-x64.zip\` (portátil) | Instalador: se actualiza desde el navegador. Portátil: descarga y verifica, y la colocas tú. Sin firma de código: SmartScreen avisa al instalar. |"
-            echo "| macOS (Apple Silicon / Intel) | \`ICARUS-Browser-$VERSION-mac-arm64.dmg\` / \`ICARUS-Browser-$VERSION-mac-x64.dmg\` | Se actualiza desde el navegador si está en una carpeta con permiso de escritura (p. ej. Aplicaciones). Firma ad hoc, sin notarizar. |"
-            echo "| Linux x64 | \`ICARUS-Browser-$VERSION-linux-x64.AppImage\` | Se actualiza desde el navegador (sustituye el AppImage). |"
             echo "| Android 10 o posterior | \`ICARUS-Browser-$VERSION-android.apk\` | El navegador descarga y verifica el APK; Android pide confirmación para instalarlo. |"
-            echo "| iPhone/iPad (iOS 16+) | \`ICARUS-Browser-$VERSION-ios-sin-firmar.ipa\` | Sin firmar (hay que firmarlo con tu Apple ID). La app avisa de versiones nuevas; iOS no permite instalarlas desde la propia app. |"
-            echo "| Simulador de iOS | \`ICARUS-Browser-$VERSION-ios-simulador.zip\` | Para probar en Xcode. |"
             echo
             echo "Las sumas SHA-256 están en \`SHA256SUMS*.txt\`; \`icarus-update.json\` y su firma \`icarus-update.json.sig\` son el manifiesto que verifican las actualizaciones. Instrucciones en el README."
           } > body.md
@@ -139,7 +128,7 @@ jobs:
 
       - name: Generar el manifiesto de actualización
         run: |
-          platforms=windows,macos,linux,ios
+          platforms=windows
           [ "$ANDROID" = include ] && platforms="$platforms,android"
           node scripts/release/make-manifest.mjs --dir release --version "$VERSION" --commit "$GITHUB_SHA" --notes-file changes.md --platforms "$platforms"
 
@@ -169,7 +158,7 @@ jobs:
           args=(--draft --notes-file body.md)
           if [ "$MODE" = draft ]; then
             # El borrador no lleva manifiesto: aunque se publicara a mano, la app no lo ofrecería.
-            args+=(--prerelease --target "$GITHUB_SHA" --title "ICARUS Browser $TAG (borrador, Windows, macOS, Android, iPhone)")
+            args+=(--prerelease --target "$GITHUB_SHA" --title "ICARUS Browser $TAG (borrador, Windows y Android)")
           else
             args+=(--title "ICARUS Browser $VERSION")
             files+=(release/icarus-update.json release/icarus-update.json.sig)

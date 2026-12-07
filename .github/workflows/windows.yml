@@ -37,6 +37,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run build:electron
+      - run: node scripts/release/version.mjs sync
       - run: npm run typecheck
       - run: npm run test
       - run: npm run build
