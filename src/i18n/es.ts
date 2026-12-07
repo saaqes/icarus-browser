@@ -491,7 +491,6 @@ export const es = {
         'too-long': 'El nombre no puede tener más de 40 caracteres.',
         'invalid-characters': 'El nombre no puede llevar \\ / : * ? " < > | $ { } ` ni empezar o acabar en punto.',
         reserved: 'Windows reserva ese nombre: elige otro.',
-        'other-browser': 'Ese nombre es de otro navegador o de su fabricante. ICARUS no se presenta como otro navegador: elige un nombre propio.',
       },
       iconLabel: 'Icono',
       uploadIcon: 'Subir imagen…',

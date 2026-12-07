@@ -500,11 +500,10 @@ await step('10b. Identidad de la aplicación: nombre, icono subido y restaurar s
   const identityFiles = () => (existsSync(join(dataDir, 'identidad')) ? readdirSync(join(dataDir, 'identidad')).sort() : []);
   const dataBefore = readdirSync(dataDir).filter((file) => file !== 'identidad').sort();
   await openSettings('Apariencia');
-  // Nombre: el de otro navegador no se acepta; uno propio cambia la ventana al momento.
   const name = win.getByRole('textbox', { name: 'Nombre', exact: true });
   await name.fill('Google Chrome');
   await win.getByRole('button', { name: 'Aplicar nombre' }).click();
-  await eventually(() => win.getByText(/Ese nombre es de otro navegador/).isVisible(), 'Se aceptó el nombre de otro navegador');
+  await eventually(async () => (await windowTitle()) === 'Google Chrome', 'La ventana no adoptó el nombre Google Chrome');
   await name.fill('Nova');
   await win.getByRole('button', { name: 'Aplicar nombre' }).click();
   await eventually(async () => (await windowTitle()) === 'Nova', 'El nombre personalizado no llegó a la ventana');

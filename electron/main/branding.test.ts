@@ -38,9 +38,9 @@ describe('icono y nombre de la aplicación según el estilo', () => {
     expect(sanitizeBranding({ style: 'chrome' })).toEqual(state('icarus'));
     expect(sanitizeBranding(null)).toEqual(state('icarus'));
     expect(sanitizeBranding({ style: 'icarus', custom: { name: ' Nova ', iconHash: HASH } })).toEqual(state('icarus', { name: 'Nova', iconHash: HASH }));
-    expect(sanitizeBranding({ custom: { name: 'Google Chrome', iconHash: '../../x' } })).toEqual(state('icarus'));
+    expect(sanitizeBranding({ custom: { name: 'Google Chrome', iconHash: '../../x' } })).toEqual(state('icarus', { name: 'Google Chrome' }));
     expect(sanitizeBuildIdentity({ name: 'Nova', icon: true })).toEqual({ name: 'Nova', icon: true });
-    expect(sanitizeBuildIdentity({ name: 'Microsoft Edge', icon: 'sí' })).toEqual(NO_BUILD_IDENTITY);
+    expect(sanitizeBuildIdentity({ name: 'Microsoft Edge', icon: 'sí' })).toEqual({ name: 'Microsoft Edge', icon: false });
     expect(sanitizeBuildIdentity(undefined)).toEqual(NO_BUILD_IDENTITY);
   });
 

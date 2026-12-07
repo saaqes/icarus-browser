@@ -19,33 +19,9 @@ export const IDENTITY_ICON_SIZE = 1024;
 /** Límite del icono guardado como data URL (un PNG de 1024 px rara vez pasa de 2 MB). */
 export const IDENTITY_ICON_MAX_LENGTH = 6 * 1024 * 1024;
 
-export type IdentityNameError = 'required' | 'too-long' | 'invalid-characters' | 'reserved' | 'other-browser';
+export type IdentityNameError = 'required' | 'too-long' | 'invalid-characters' | 'reserved';
 
 export type IdentityNameResult = { ok: true; name: string } | { ok: false; reason: IdentityNameError };
-
-/**
- * Nombres de otros navegadores y de sus fabricantes. ICARUS no se presenta como otro
- * navegador: el nombre visible aparece en la barra de tareas, en el menú Inicio, en el
- * Dock y bajo el icono del móvil, donde se confundiría con el original.
- */
-const OTHER_BROWSERS = [
-  'google',
-  'chrome',
-  'chromium',
-  'microsoft',
-  'edge',
-  'firefox',
-  'mozilla',
-  'safari',
-  'opera',
-  'brave',
-  'vivaldi',
-  'internet explorer',
-  'duckduckgo',
-  'tor browser',
-  'samsung internet',
-  'yandex',
-];
 
 /** Nombres que Windows reserva para dispositivos: no pueden ser nombre de archivo (accesos directos). */
 const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i;
@@ -58,11 +34,6 @@ const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i;
 // eslint-disable-next-line no-control-regex
 const FORBIDDEN = /[\u0000-\u001f\u007f\\/:*?"<>|$`{}]/;
 
-/** Minúsculas sin tildes, para comparar con la lista de otros navegadores. */
-function fold(text: string): string {
-  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-}
-
 export function normalizeIdentityName(raw: string): string {
   return raw.normalize('NFC').replace(/\s+/g, ' ').trim();
 }
@@ -73,8 +44,6 @@ export function validateIdentityName(raw: string): IdentityNameResult {
   if ([...name].length > IDENTITY_NAME_MAX) return { ok: false, reason: 'too-long' };
   if (FORBIDDEN.test(name) || name.endsWith('.') || name.startsWith('.')) return { ok: false, reason: 'invalid-characters' };
   if (WINDOWS_RESERVED.test(name)) return { ok: false, reason: 'reserved' };
-  const words = ` ${fold(name).replace(/[^\p{L}\p{N}]+/gu, ' ')} `;
-  if (OTHER_BROWSERS.some((brand) => words.includes(` ${brand} `))) return { ok: false, reason: 'other-browser' };
   return { ok: true, name };
 }
 

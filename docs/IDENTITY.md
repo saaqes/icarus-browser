@@ -153,10 +153,7 @@ vacío.
 - Sin los caracteres `\ / : * ? " < > | $ { }`, la comilla invertida ni caracteres de control, y
   sin empezar ni acabar en punto (se usa como nombre de archivo de los accesos directos).
 - No puede ser un nombre reservado de Windows (`CON`, `PRN`, `AUX`, `NUL`, `COM1`…, `LPT1`…).
-- **No puede ser el nombre de otro navegador ni de su fabricante** (Google, Chrome, Chromium,
-  Microsoft, Edge, Firefox, Mozilla, Safari, Opera, Brave, Vivaldi, Internet Explorer, DuckDuckGo,
-  Tor Browser, Samsung Internet, Yandex). ICARUS no se presenta como otro navegador. Lo mismo vale
-  para el icono: usa una imagen propia, no el logotipo de otro producto.
+- Se admiten nombres como Chrome, Firefox o Edge. Para el icono, usa una imagen propia.
 
 Las mismas reglas se aplican en la aplicación, en el proceso principal y en el script de
 compilación (`src/services/identity/rules.ts`).

@@ -180,19 +180,17 @@ describe('Identidad de la aplicación (Configuración → Apariencia)', () => {
     expect(screen.getByRole('textbox', { name: 'Nombre' })).toHaveValue('');
   });
 
-  it('no acepta el nombre de otro navegador ni caracteres no válidos', async () => {
+  it('acepta nombres de navegadores y rechaza caracteres no válidos', async () => {
     const { user, services } = renderApp();
     const name = await openIdentity(user);
     await user.type(name, 'Google Chrome');
     await user.click(screen.getByRole('button', { name: 'Aplicar nombre' }));
-    expect(screen.getByText(/Ese nombre es de otro navegador/)).toHaveAttribute('role', 'alert');
-    expect(name).toHaveAttribute('aria-invalid', 'true');
-    expect(document.title).toBe('ICARUS Browser');
+    expect(document.title).toBe('Google Chrome');
     await user.clear(name);
     await user.type(name, 'Mi:Navegador');
     await user.click(screen.getByRole('button', { name: 'Aplicar nombre' }));
     expect(screen.getByText(/El nombre no puede llevar/)).toHaveAttribute('role', 'alert');
-    expect(services.identity.getSnapshot().name).toBeNull();
+    expect(services.identity.getSnapshot().name).toBe('Google Chrome');
   });
 
   it('un icono personalizado sustituye a las variantes de los estilos hasta quitarlo', async () => {

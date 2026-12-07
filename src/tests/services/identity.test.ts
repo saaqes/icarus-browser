@@ -21,11 +21,10 @@ describe('validateIdentityName', () => {
     expect(validateIdentityName('lpt1')).toEqual({ ok: false, reason: 'reserved' });
   });
 
-  it('no permite presentarse como otro navegador', () => {
+  it('acepta nombres de navegadores y fabricantes', () => {
     for (const name of ['Google Chrome', 'chrome', 'Microsoft Edge', 'Edge', 'Mozilla Firefox', 'Safari', 'Ópera', 'Brave Browser', 'Mi Chrome']) {
-      expect(validateIdentityName(name)).toEqual({ ok: false, reason: 'other-browser' });
+      expect(validateIdentityName(name)).toEqual({ ok: true, name });
     }
-    // Solo palabras completas: no bloquea nombres que las contienen por casualidad.
     expect(validateIdentityName('Edgeworth').ok).toBe(true);
     expect(validateIdentityName('Bravissimo').ok).toBe(true);
   });
@@ -33,20 +32,20 @@ describe('validateIdentityName', () => {
 
 describe('archivo de identidad', () => {
   it('se exporta y se vuelve a leer', () => {
-    const file = createIdentityFile({ name: 'Nova', icon: PNG }, new Date('2026-12-07T10:00:00.000Z'));
-    expect(file).toEqual({ format: 'icarus-identity', version: 1, exportedAt: '2026-12-07T10:00:00.000Z', name: 'Nova', icon: PNG });
-    expect(parseIdentityFile(JSON.stringify(file))).toEqual({ ok: true, name: 'Nova', icon: PNG });
-    expect(parseIdentityFile(JSON.stringify({ ...file, icon: null }))).toEqual({ ok: true, name: 'Nova', icon: null });
+    const file = createIdentityFile({ name: 'Google Chrome', icon: PNG }, new Date('2026-12-07T10:00:00.000Z'));
+    expect(file).toEqual({ format: 'icarus-identity', version: 1, exportedAt: '2026-12-07T10:00:00.000Z', name: 'Google Chrome', icon: PNG });
+    expect(parseIdentityFile(JSON.stringify(file))).toEqual({ ok: true, name: 'Google Chrome', icon: PNG });
+    expect(parseIdentityFile(JSON.stringify({ ...file, icon: null }))).toEqual({ ok: true, name: 'Google Chrome', icon: null });
   });
 
   it('rechaza archivos dañados, ajenos o que no cumplen las reglas', () => {
     expect(parseIdentityFile('{')).toEqual({ ok: false, reason: 'invalid-json' });
     expect(parseIdentityFile('{"format":"otro"}')).toEqual({ ok: false, reason: 'wrong-format' });
     expect(parseIdentityFile('{"format":"icarus-identity","version":2,"name":"Nova"}')).toEqual({ ok: false, reason: 'newer-version' });
-    expect(parseIdentityFile('{"format":"icarus-identity","version":1,"name":"Google Chrome"}')).toEqual({
+    expect(parseIdentityFile('{"format":"icarus-identity","version":1,"name":"CON"}')).toEqual({
       ok: false,
       reason: 'invalid-name',
-      detail: 'other-browser',
+      detail: 'reserved',
     });
     expect(parseIdentityFile('{"format":"icarus-identity","version":1,"name":"Nova","icon":"data:image/svg+xml;base64,AAAA"}')).toEqual({
       ok: false,
