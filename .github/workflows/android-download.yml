@@ -1,0 +1,36 @@
+name: Publicar APK de Android
+on:
+  push:
+    tags: ['android-v*']
+permissions:
+  contents: read
+jobs:
+  android:
+    uses: ./.github/workflows/android.yml
+    secrets: inherit
+  publish:
+    needs: android
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: icarus-browser-android
+          path: apk
+      - name: Verificar y publicar el APK de instalación manual
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "$GITHUB_REF_NAME" = "android-v$version"
+          cd apk
+          sha256sum -c SHA256SUMS-android.txt
+          file="ICARUS-Browser-$version-android.apk"
+          test -s "$file"
+          gh release create "$GITHUB_REF_NAME" "$file" SHA256SUMS-android.txt \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --latest=false \
+            --title "ICARUS Browser $version para Android" \
+            --notes-file "$GITHUB_WORKSPACE/docs/release-notes/android-$version.md"

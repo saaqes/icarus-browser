@@ -34,6 +34,7 @@ jobs:
           npm ci
           npx vitest run electron/shared
           npm run build:electron
+          node scripts/release/version.mjs sync
           set -o pipefail
           node scripts/release/version.mjs check | tee version.json
       - uses: actions/setup-java@v4
