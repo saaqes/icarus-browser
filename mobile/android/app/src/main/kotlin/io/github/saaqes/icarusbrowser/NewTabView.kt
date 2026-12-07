@@ -70,8 +70,8 @@ class NewTabView(
         setBackgroundColor(p.pageBg)
         addView(w.horizontal(spacingDp = 12) {
             gravity = Gravity.CENTER
-            addView(ImageView(context).apply { setImageResource(R.drawable.icarus_logo) }, LinearLayout.LayoutParams(w.dp(44), w.dp(44)))
-            addView(w.text("ICARUS", 30f, p.fg1, bold = true).apply { letterSpacing = 0.08f })
+            addView(ImageView(context).apply { setImageResource(R.mipmap.application_icon) }, LinearLayout.LayoutParams(w.dp(44), w.dp(44)))
+            addView(w.text(context.getString(R.string.app_name), 30f, p.fg1, bold = true).apply { letterSpacing = 0.08f })
         })
         addView(searchBox(26, p.surface1, p.fg3), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
     }
@@ -100,7 +100,7 @@ class NewTabView(
         background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(glow, p.pageBg, p.pageBg))
         addView(ImageView(context).apply { setImageResource(R.drawable.icarus_logo) }, LinearLayout.LayoutParams(w.dp(56), w.dp(56)))
         addView(w.vertical(spacingDp = 4) {
-            addView(w.text("ICARUS", 34f, p.fg1, bold = true).apply { letterSpacing = 0.12f })
+            addView(w.text(context.getString(R.string.app_name), 34f, p.fg1, bold = true).apply { letterSpacing = 0.12f })
             addView(w.text("Navega más alto, sin rastreadores.", 15f, p.fg2))
         })
         addView(searchBox(26, p.surface2, p.fg2), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))

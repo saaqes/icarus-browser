@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ICARUS</string>
+    <string name="app_name">Chrome</string>
     <!-- Nombre bajo el icono con los estilos Esencial y Panorama (alias del lanzador). -->
     <string name="app_name_esencial">Chrome</string>
     <string name="app_name_panorama">Edge</string>

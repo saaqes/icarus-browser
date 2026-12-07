@@ -192,10 +192,10 @@ class SettingsActivity : ScreenActivity() {
             })
         })
 
-        addView(w.sectionLabel("ICARUS"))
+        addView(w.sectionLabel(getString(R.string.app_name)))
         addView(w.card {
             addView(w.row(R.drawable.icarus_upgrade, UPDATES_TITLE, updatesSummary(app.updates.state)) { push(UPDATES_TITLE, ::updatesPage) })
-            addView(w.row(R.drawable.icarus_info, "Acerca de ICARUS", "Versión, motor y licencias") { push("Acerca de ICARUS", ::aboutPage) })
+            addView(w.row(R.drawable.icarus_info, "Acerca de ${getString(R.string.app_name)}", "Versión, motor y licencias") { push("Acerca de ${getString(R.string.app_name)}", ::aboutPage) })
         })
     }
 
@@ -900,7 +900,7 @@ class SettingsActivity : ScreenActivity() {
         val version = packageManager.getPackageInfo(packageName, 0).versionName
         val engine = WebView.getCurrentWebViewPackage()
         addView(w.card {
-            addView(w.row(R.drawable.icarus_info, "ICARUS para Android", "Versión $version", null, null))
+            addView(w.row(R.drawable.icarus_info, getString(R.string.app_name), "Proyecto ICARUS · Versión $version", null, null))
             addView(w.row(R.drawable.icarus_globe, "Motor", "${engine?.packageName ?: "WebView de Android"} ${engine?.versionName.orEmpty()} (Chromium del sistema, se actualiza desde Google Play)", null, null))
             addView(w.row(R.drawable.icarus_monitor, "Android", "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})", null, null))
         })

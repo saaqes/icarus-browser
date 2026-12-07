@@ -104,7 +104,7 @@ export function androidString(text: string): string {
 
 /** strings.xml: nombre de la app (bajo el icono con la identidad o con el estilo ICARUS). */
 export function applyAndroidStrings(xml: string, identity: BuildIdentity): string {
-  const name = androidString(identity.name ?? ORIGINAL_MOBILE_NAME);
+  const name = androidString(identity.name ?? 'Chrome');
   return keepingLineEndings(xml, (lf) => replaceOnce(lf, /<string name="app_name">[^<]*<\/string>/, `<string name="app_name">${name}</string>`, 'app_name en strings.xml'));
 }
 

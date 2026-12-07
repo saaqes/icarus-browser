@@ -137,7 +137,7 @@ class BrowserSmokeTest {
             for ((theme, expected) in listOf(
                 ThemeId.PANORAMA to ("LauncherPanorama" to "Edge"),
                 ThemeId.ESSENTIAL to ("LauncherEsencial" to "Chrome"),
-                ThemeId.ICARUS to ("LauncherIcarus" to "ICARUS"),
+                ThemeId.ICARUS to ("LauncherIcarus" to "Chrome"),
             )) {
                 setLook(theme, ColorMode.LIGHT)
                 // Se aplica al pasar ICARUS a segundo plano (al cerrar la actividad).
