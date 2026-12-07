@@ -110,6 +110,17 @@ jobs:
           for sums in SHA256SUMS*.txt; do sha256sum -c "$sums"; done
           ls "ICARUS-Browser-$VERSION-ios-simulador.zip" >/dev/null
 
+      - name: Comprobar la firma permanente del APK
+        if: env.MODE != 'draft'
+        env:
+          ICARUS_ANDROID_CERT_SHA256: ${{ vars.ICARUS_ANDROID_CERT_SHA256 }}
+        run: |
+          if [ "$ANDROID" != include ]; then
+            echo "::error::Configura la firma permanente de Android antes de publicar."
+            exit 1
+          fi
+          bash scripts/release/check-android-signer.sh "release/ICARUS-Browser-$VERSION-android.apk"
+
       - name: Notas de la versión
         run: |
           # Novedades: mensaje de la etiqueta anotada, o docs/release-notes/VERSIÓN.md.

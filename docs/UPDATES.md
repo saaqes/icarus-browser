@@ -272,7 +272,7 @@ trabajo de publicación).
 | Secreto (Settings → Secrets and variables → Actions) | Para qué | ¿Obligatorio para publicar? |
 | --- | --- | --- |
 | `ICARUS_UPDATE_SIGNING_KEY` | Clave privada ECDSA P-256 (PEM) que firma el manifiesto | **Sí** |
-| `ICARUS_KEYSTORE_BASE64`, `ICARUS_KEYSTORE_PASSWORD`, `ICARUS_KEY_ALIAS`, `ICARUS_KEY_PASSWORD` | Almacén de claves del APK. Android solo instala una actualización firmada con el mismo certificado, así que debe ser siempre el mismo | No: sin ellos se publica igualmente, pero el APK se adjunta sin entrar en el manifiesto (no se ofrece como actualización) |
+| `ICARUS_KEYSTORE_BASE64`, `ICARUS_KEYSTORE_PASSWORD`, `ICARUS_KEY_ALIAS`, `ICARUS_KEY_PASSWORD` | Almacén de claves del APK. Android solo instala una actualización firmada con el mismo certificado, así que debe ser siempre el mismo | Sí para una publicación con APK de Android |
 
 Crear la clave de actualizaciones (una sola vez; guarda una copia de la privada fuera
 de línea: si se pierde, las instalaciones existentes no aceptarán otra clave y habría
@@ -286,7 +286,7 @@ git add build/update-public-key.pem mobile/ios/App/Resources/update-public-key.p
 git commit -m "Clave pública de actualizaciones" && git push
 ```
 
-Crear el almacén de claves de Android (una sola vez):
+Crear el almacén de claves de Android una sola vez, fuera del repositorio, y guardar una copia de seguridad cifrada:
 
 ```bash
 keytool -genkeypair -v -keystore icarus.keystore -alias icarus -keyalg RSA -keysize 4096 -validity 10000
@@ -295,6 +295,8 @@ gh secret set ICARUS_KEYSTORE_PASSWORD --repo saaqes/icarus-browser
 gh secret set ICARUS_KEY_ALIAS --repo saaqes/icarus-browser
 gh secret set ICARUS_KEY_PASSWORD --repo saaqes/icarus-browser
 ```
+
+Guarda también la huella SHA-256 del certificado como variable de Actions `ICARUS_ANDROID_CERT_SHA256`. Puedes consultarla con `keytool -list -v -keystore icarus.keystore -alias icarus`. La publicación comprueba la firma del APK final antes de firmar el manifiesto.
 
 Las instalaciones de Android hechas con APK de CI anteriores (firmados con una clave
 de depuración temporal) tienen otro certificado: hay que desinstalarlas una vez e
