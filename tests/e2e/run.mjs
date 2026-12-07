@@ -835,10 +835,12 @@ await step('18b. Transición entre dos páginas con dirección personalizada pas
     window.__observadorTransicion.disconnect();
     return window.__transicion;
   });
-  const leaked = samples.find((sample) => /localhost|\/puente/.test(`${sample.shown} ${sample.tab}`));
-  assert(!leaked, `La dirección real apareció durante la transición: ${JSON.stringify(leaked)}`);
   const between = samples.filter((sample) => sample.shown === '…');
+  // La transición estable («…» y chip del sitio) es propia de Windows; en las demás
+  // plataformas la ruta intermedia se muestra tal cual, como antes.
   if (windowsChip) {
+    const leaked = samples.find((sample) => /localhost|\/puente/.test(`${sample.shown} ${sample.tab}`));
+    assert(!leaked, `La dirección real apareció durante la transición: ${JSON.stringify(leaked)}`);
     assert(between.length > 0, `No se mostró el estado intermedio «…»: ${samples.map((sample) => sample.shown).join(' → ')}`);
     assert(between.every((sample) => sample.chip === localHost), 'En la transición el chip no muestra el host real');
     assert((await siteHostChip()) === localHost, 'Tras la transición el chip no muestra el host real');
