@@ -135,8 +135,8 @@ class BrowserSmokeTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         try {
             for ((theme, expected) in listOf(
-                ThemeId.PANORAMA to ("LauncherPanorama" to "ICARUS Panorama"),
-                ThemeId.ESSENTIAL to ("LauncherEsencial" to "ICARUS Esencial"),
+                ThemeId.PANORAMA to ("LauncherPanorama" to "Edge"),
+                ThemeId.ESSENTIAL to ("LauncherEsencial" to "Chrome"),
                 ThemeId.ICARUS to ("LauncherIcarus" to "ICARUS"),
             )) {
                 setLook(theme, ColorMode.LIGHT)
@@ -155,7 +155,7 @@ class BrowserSmokeTest {
             InstrumentationRegistry.getInstrumentation().runOnMainSync { app.profile.updateSettings { it.copy(theme = ThemeId.ICARUS, appIcon = ThemeId.PANORAMA) } }
             ActivityScenario.launch(MainActivity::class.java).use { scenario -> waitFor(scenario, "pestaña inicial") { it.currentTab != null } }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-            assertEquals(listOf("LauncherPanorama" to "ICARUS Panorama"), launcherEntries())
+            assertEquals(listOf("LauncherPanorama" to "Edge"), launcherEntries())
         } finally {
             InstrumentationRegistry.getInstrumentation().runOnMainSync { app.profile.updateSettings { it.copy(appIcon = null) } }
             setLook(ThemeId.ICARUS, ColorMode.DARK)

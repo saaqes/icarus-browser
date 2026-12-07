@@ -110,8 +110,7 @@ class SettingsActivity : ScreenActivity() {
         ) { mode -> app.profile.updateSettings { it.copy(colorMode = mode) } })
         addView(accentPicker(settings.accent))
 
-        // Icono y nombre de la app aparte del estilo: variantes propias de ICARUS, no los
-        // logotipos de Chrome ni de Edge. Se aplican al salir de ICARUS (LauncherIcons).
+        // LauncherIcons aplica la identidad elegida al pasar la app a segundo plano.
         addView(w.sectionLabel("Icono de la aplicación"))
         // Compilada con una identidad propia (docs/IDENTITY.md): su nombre e icono sustituyen a las variantes.
         if (LauncherIcons.customIdentity(this@SettingsActivity)) {
@@ -132,14 +131,14 @@ class SettingsActivity : ScreenActivity() {
                 val check = if (settings.appIcon == choice) android.widget.ImageView(context).apply { setIcon(R.drawable.icarus_check, look.accent) } else null
                 val row = w.row(null, labels.first, labels.second, check) {
                     app.profile.updateSettings { it.copy(appIcon = choice) }
-                    toast("El icono cambiará al salir de ICARUS.")
+                    toast("El nombre y el icono cambiarán al salir de ICARUS.")
                 }
                 row.addView(android.widget.ImageView(context).apply { setImageResource(launcherIconRes(choice ?: settings.theme)) }, 0, LinearLayout.LayoutParams(dp(32), dp(32)))
                 addView(row)
             }
         })
         if (!LauncherIcons.customIdentity(this@SettingsActivity)) {
-            addView(w.hint("Variantes propias del logotipo de ICARUS, no los logotipos de Google Chrome ni de Microsoft Edge. Algunos lanzadores tardan unos segundos en mostrar el icono nuevo o quitan el acceso de la pantalla de inicio (queda en el cajón de aplicaciones).").apply { setPadding(dp(4), dp(6), dp(4), 0) })
+            addView(w.hint("Con «Según el estilo», Esencial aparece como Chrome y Panorama como Edge. El nombre y el icono se actualizan al volver a la pantalla de inicio.").apply { setPadding(dp(4), dp(6), dp(4), 0) })
         }
 
         addView(w.sectionLabel("Navegación"))
