@@ -58,6 +58,9 @@ jobs:
           HAS_KEYSTORE: ${{ secrets.ICARUS_KEYSTORE_BASE64 != '' && secrets.ICARUS_KEYSTORE_PASSWORD != '' && secrets.ICARUS_KEY_ALIAS != '' && secrets.ICARUS_KEY_PASSWORD != '' }}
         run: node scripts/release/plan.mjs
 
+  windows:
+    needs: plan
+    uses: ./.github/workflows/windows.yml
   android:
     needs: plan
     uses: ./.github/workflows/android.yml
@@ -65,7 +68,7 @@ jobs:
 
   publish:
     name: Publicar (o crear el borrador)
-    needs: [plan, android]
+    needs: [plan, windows, android]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: release
@@ -98,6 +101,7 @@ jobs:
           ls -l
           for sums in SHA256SUMS*.txt; do sha256sum -c "$sums"; done
           test -s "ICARUS-Browser-$VERSION-android.apk"
+          test -s "ICARUS-Browser-Setup-$VERSION.exe"
 
       - name: Comprobar la firma permanente del APK
         if: env.MODE != 'draft'
@@ -126,6 +130,7 @@ jobs:
             echo
             echo "| Plataforma | Archivo | Actualizaciones |"
             echo "| --- | --- | --- |"
+            echo "| Windows 10/11 x64 | \`ICARUS-Browser-Setup-$VERSION.exe\` (instalador) o \`ICARUS-Browser-$VERSION-win-x64.zip\` (portátil) | Instalador: se actualiza desde el navegador. Portátil: descarga y verifica, y la colocas tú. Sin firma de código: SmartScreen avisa al instalar. |"
             echo "| Android 10 o posterior | \`ICARUS-Browser-$VERSION-android.apk\` | El navegador descarga y verifica el APK; Android pide confirmación para instalarlo. |"
             echo
             echo "Las sumas SHA-256 están en \`SHA256SUMS*.txt\`; \`icarus-update.json\` y su firma \`icarus-update.json.sig\` son el manifiesto que verifican las actualizaciones. Instrucciones en el README."
@@ -134,7 +139,8 @@ jobs:
 
       - name: Generar el manifiesto de actualización
         run: |
-          platforms=android
+          platforms=windows
+          [ "$ANDROID" = include ] && platforms="$platforms,android"
           node scripts/release/make-manifest.mjs --dir release --version "$VERSION" --commit "$GITHUB_SHA" --notes-file changes.md --platforms "$platforms"
 
       - name: Firmar y verificar el manifiesto
@@ -163,7 +169,7 @@ jobs:
           args=(--draft --notes-file body.md)
           if [ "$MODE" = draft ]; then
             # El borrador no lleva manifiesto: aunque se publicara a mano, la app no lo ofrecería.
-            args+=(--prerelease --target "$GITHUB_SHA" --title "ICARUS Browser $TAG (borrador, Android)")
+            args+=(--prerelease --target "$GITHUB_SHA" --title "ICARUS Browser $TAG (borrador, Windows y Android)")
           else
             args+=(--title "ICARUS Browser $VERSION")
             files+=(release/icarus-update.json release/icarus-update.json.sig)
