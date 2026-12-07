@@ -1056,9 +1056,6 @@ class MainActivity : Activity(), TabHost {
     override fun showFileChooser(callback: ValueCallback<Array<Uri>>, params: WebChromeClient.FileChooserParams): Boolean {
         fileCallback?.onReceiveValue(null)
         fileCallback = callback
-        // Intent propio: convierte el `accept` (incluidas extensiones como `.xml`) a tipos MIME
-        // reales. El createIntent() de WebView pasa `.xml` tal cual y el selector deja los XML en
-        // gris; si por lo que sea falla, se recurre al intent original de WebView.
         return try {
             startActivityForResult(fileChooserIntent(params), REQUEST_FILE)
             true
@@ -1074,11 +1071,6 @@ class MainActivity : Activity(), TabHost {
         }
     }
 
-    /**
-     * Selector de archivos a partir de `accept` y del modo de la página. Siempre pide cualquier
-     * tipo (el comodín de todos los MIME) y limita con EXTRA_MIME_TYPES (lista vacía = cualquier archivo), para que las extensiones y los
-     * tipos equivalentes (XML como text/xml o application/xml) no salgan deshabilitados.
-     */
     private fun fileChooserIntent(params: WebChromeClient.FileChooserParams): Intent {
         val mimeTypes = FileChooser.resolveAcceptTypes(params.acceptTypes?.toList().orEmpty()) { ext ->
             MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext.lowercase())
@@ -1098,9 +1090,19 @@ class MainActivity : Activity(), TabHost {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == REQUEST_FILE) {
-            fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
+            val callback = fileCallback
             fileCallback = null
+            callback?.onReceiveValue(if (resultCode == RESULT_OK) selectedFileUris(data) else null)
         }
+    }
+
+    private fun selectedFileUris(result: Intent?): Array<Uri>? {
+        if (result == null) return null
+        val files = result.clipData?.let { clip ->
+            List(clip.itemCount) { clip.getItemAt(it).uri }.filterNotNull().distinct()
+        }.orEmpty()
+        if (files.isNotEmpty()) return files.toTypedArray()
+        return result.data?.let { arrayOf(it) }
     }
 
     override fun showCustomView(view: View, callback: WebChromeClient.CustomViewCallback) {

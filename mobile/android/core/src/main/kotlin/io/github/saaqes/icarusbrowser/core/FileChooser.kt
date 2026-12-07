@@ -1,19 +1,6 @@
 package io.github.saaqes.icarusbrowser.core
 
-/**
- * Convierte el atributo `accept` de un `<input type="file">` en tipos MIME reales para el
- * selector de archivos de Android (`WebChromeClient.onShowFileChooser`).
- *
- * El `createIntent()` que ofrece WebView pasa los tokens de `accept` tal cual, así que una
- * extensión como `.xml` llega al selector como «tipo MIME» `.xml`, que no es válido: el picker
- * no reconoce ningún archivo y los muestra en gris. En PC no ocurre porque Chromium resuelve
- * los MIME por su cuenta. Aquí hacemos lo mismo: cada extensión (`.xml`) se traduce a su MIME
- * real y, para los tipos que distintos proveedores etiquetan de más de una forma (XML como
- * `text/xml` o `application/xml`), se añaden los equivalentes para que el archivo no salga en gris.
- *
- * Es lógica pura (sin dependencias de Android) para poder probarla con JUnit; `MainActivity` le
- * pasa `MimeTypeMap.getSingleton()::getMimeTypeFromExtension` como resolución de extensiones.
- */
+/** Traduce el `accept` de un formulario a filtros MIME del selector de Android. */
 object FileChooser {
     /**
      * Tipos MIME con los que distintos proveedores de Android etiquetan el mismo contenido.
@@ -25,45 +12,36 @@ object FileChooser {
             put(a, listOf(b))
             put(b, listOf(a))
         }
-        pair("text/xml", "application/xml")
         pair("application/json", "text/json")
         pair("text/csv", "text/comma-separated-values")
         pair("application/xhtml+xml", "text/html")
     }
 
     /**
-     * `accept` → lista de MIME para `Intent.EXTRA_MIME_TYPES`. Acepta MIME (`application/xml`),
-     * comodines (`image/` con asterisco) y extensiones (`.xml`, o `xml` suelto). Varios tokens pueden venir en
-     * una sola cadena separados por comas.
-     *
-     * Devuelve **lista vacía = sin filtro** (cualquier archivo). Se usa ese comportamiento seguro
-     * cuando la página no pide nada, pide el comodín de todos los tipos, o usa una extensión que el sistema no reconoce:
-     * más vale mostrar todos los archivos que dejarlos todos en gris.
-     *
-     * @param resolveExtension convierte una extensión sin punto (`"xml"`) a su MIME, o null.
+     * Devuelve los MIME para EXTRA_MIME_TYPES. Una lista vacía indica que el selector debe
+     * mostrar todos los archivos. Los proveedores filtran por el MIME que declaran y Android
+     * no ofrece un filtro por nombre: incluso un .xml válido puede figurar como texto plano,
+     * binario o con el tipo de su contenido. Para XML se deja la validación al formulario.
      */
     fun resolveAcceptTypes(acceptTypes: List<String>, resolveExtension: (String) -> String?): List<String> {
-        val tokens = acceptTypes.flatMap { it.split(',') }.map { it.trim() }.filter { it.isNotEmpty() }
-        if (tokens.isEmpty()) return emptyList()
-        val out = LinkedHashSet<String>()
+        val tokens = acceptTypes.flatMap { it.split(',') }
+        val out = linkedSetOf<String>()
         for (raw in tokens) {
-            val token = raw.lowercase()
-            when {
-                // Comodín total: sin filtro, cualquier archivo.
-                token == "*/*" || token == "*" -> return emptyList()
-                // Extensión explícita: «.xml».
-                token.startsWith(".") -> add(out, resolveExtension(token.substring(1)) ?: return emptyList())
-                // Tipo MIME, incluidos los comodines como «image/*».
-                token.contains('/') -> add(out, token)
-                // Palabra suelta («xml», «pdf»): se trata como extensión.
-                else -> add(out, resolveExtension(token) ?: return emptyList())
+            val token = raw.trim().lowercase()
+            if (token.isEmpty()) continue
+
+            val mime = when {
+                token == "*" || token == "*/*" -> return emptyList()
+                '/' in token -> token.substringBefore(';').trimEnd()
+                token.removePrefix(".") == "xml" -> return emptyList()
+                else -> resolveExtension(token.removePrefix(".")) ?: return emptyList()
             }
+            if (mime in XML_TYPES) return emptyList()
+            out.add(mime)
+            EQUIVALENTS[mime]?.let(out::addAll)
         }
         return out.toList()
     }
 
-    private fun add(out: MutableSet<String>, mime: String) {
-        out.add(mime)
-        EQUIVALENTS[mime]?.forEach(out::add)
-    }
+    private val XML_TYPES = setOf("application/xml", "text/xml", "application/x-xml", "text/x-xml")
 }

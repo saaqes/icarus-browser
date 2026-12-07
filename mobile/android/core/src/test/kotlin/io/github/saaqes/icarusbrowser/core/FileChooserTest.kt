@@ -19,30 +19,25 @@ class FileChooserTest {
         FileChooser.resolveAcceptTypes(accept) { ext -> mimeByExtension[ext.lowercase()] }
 
     @Test
-    fun `una extension xml se convierte a sus dos MIME, para que no salga en gris`() {
-        // La causa del error: el createIntent() de WebView dejaba «.xml» como tipo y el picker no lo reconocía.
-        assertEquals(listOf("text/xml", "application/xml"), resolve(listOf(".xml")))
-        // Mayúsculas y palabra suelta se tratan igual.
-        assertEquals(listOf("text/xml", "application/xml"), resolve(listOf(".XML")))
-        assertEquals(listOf("text/xml", "application/xml"), resolve(listOf("xml")))
+    fun `XML abre todos los archivos aunque el proveedor declare un MIME distinto`() {
+        for (accept in listOf(".xml", ".XML", "xml", "application/xml", "text/xml", "application/x-xml",
+            "text/x-xml", "application/xml; charset=utf-8")) {
+            assertEquals(emptyList(), resolve(listOf(accept)), "accept=$accept")
+        }
+        assertEquals(emptyList(), FileChooser.resolveAcceptTypes(listOf(".xml")) { null })
     }
 
     @Test
-    fun `un MIME de XML añade su equivalente en ambos sentidos`() {
-        assertEquals(listOf("application/xml", "text/xml"), resolve(listOf("application/xml")))
-        assertEquals(listOf("text/xml", "application/xml"), resolve(listOf("text/xml")))
+    fun `XML en un accept mixto tampoco queda oculto`() {
+        assertEquals(emptyList(), resolve(listOf("image/*", ".xml", "application/pdf")))
+        assertEquals(emptyList(), resolve(listOf(".pdf, application/xml, .zip")))
     }
 
     @Test
-    fun `se combinan extensiones, MIME y comodines sin duplicar`() {
+    fun `se combinan extensiones MIME y comodines sin duplicar`() {
         assertEquals(
-            listOf("text/xml", "application/xml", "application/pdf", "image/*"),
-            resolve(listOf(".xml", "application/pdf", "image/*")),
-        )
-        // Varios tokens en una sola cadena separada por comas (como llega de algunos WebView).
-        assertEquals(
-            listOf("text/xml", "application/xml"),
-            resolve(listOf(".xml, application/xml , text/xml")),
+            listOf("application/pdf", "image/*", "application/zip"),
+            resolve(listOf(".pdf, image/*", "application/pdf", ".ZIP")),
         )
     }
 
@@ -64,6 +59,6 @@ class FileChooserTest {
         // Una extensión que el sistema no reconoce: mejor mostrar todo que dejarlo todo en gris.
         assertEquals(emptyList(), resolve(listOf(".desconocida")))
         // Si una desconocida viene junto a otras válidas, se opta por no filtrar para no bloquearla.
-        assertEquals(emptyList(), resolve(listOf(".xml", ".desconocida")))
+        assertEquals(emptyList(), resolve(listOf(".pdf", ".desconocida")))
     }
 }
