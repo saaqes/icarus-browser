@@ -114,7 +114,9 @@ export function AddressBar() {
   const infoButtonRef = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [value, setValue] = useState(editable);
+  const [draft, setValue] = useState(editable);
+  const windows = services.native?.platform === 'win32';
+  const value = windows && !dirty ? editable : draft;
   const [highlight, setHighlight] = useState(0);
   const [infoOpen, setInfoOpen] = useState(false);
   /** Edición de la base: el sufijo queda fijo a la derecha del texto. */
@@ -340,6 +342,21 @@ export function AddressBar() {
   const showInfoButton = presentation.kind !== 'newtab' && !(editing && dirty);
   const notSecure = security === 'insecure' || security === 'dangerous' ? m.addressBar.notSecure : null;
   const securityLabel = editing ? null : notSecure;
+  // Algunas páginas pasan por una ruta sin alias antes de activar la sección final.
+  const origin = windows ? parseWebUrl(presentation.realUrl)?.origin : undefined;
+  const lastAlias = useRef<{ tab: string; origin: string } | null>(null);
+  const betweenSections = Boolean(origin && !presentation.customAddress && !error && activeTab.loading &&
+    lastAlias.current?.tab === activeTab.id && lastAlias.current.origin === origin);
+  useLayoutEffect(() => {
+    if (presentation.customAddress && origin && !error) {
+      lastAlias.current = { tab: activeTab.id, origin };
+    } else if (!betweenSections) {
+      lastAlias.current = null;
+    }
+  }, [activeTab.id, betweenSections, error, origin, presentation.customAddress]);
+  const siteHost = origin && (presentation.customAddress || betweenSections) && !certificateError
+    ? new URL(origin).host
+    : null;
   const errorOpen = editing && rebaseError !== null;
   // «Editar base» aparece al editar una página web cuya dirección tiene algo que conservar.
   const canRebase = editing && !dirty && !rebase && split !== null && (split.suffix !== '' || split.entry !== null);
@@ -353,9 +370,9 @@ export function AddressBar() {
           <button
             ref={infoButtonRef}
             type="button"
-            className={`omnibox__info is-${security}${securityLabel ? ' has-label' : ''}`}
-            aria-label={notSecure ? `${notSecure} · ${m.addressBar.siteInfo}` : m.addressBar.siteInfo}
-            title={m.addressBar.siteInfo}
+            className={`omnibox__info is-${security}${securityLabel || siteHost ? ' has-label' : ''}`}
+            aria-label={[notSecure, m.addressBar.siteInfo, siteHost].filter(Boolean).join(' · ')}
+            title={siteHost ? `${m.addressBar.siteInfo} · ${siteHost}` : m.addressBar.siteInfo}
             aria-expanded={infoOpen}
             onMouseDown={(event) => {
               // Mientras se edita, el clic no quita el foco ni lo escrito antes de abrir el panel.
@@ -369,6 +386,7 @@ export function AddressBar() {
             data-icon={SECURITY_ICONS[security]}
           >
             <Icon name={SECURITY_ICONS[security]} size={16} />
+            {siteHost && <bdi className="omnibox__site-host">{siteHost}</bdi>}
             {securityLabel && <span className="omnibox__security-label">{securityLabel}</span>}
           </button>
         ) : (
@@ -425,7 +443,9 @@ export function AddressBar() {
           />
           {!editing && presentation.kind !== 'newtab' && (
             <div className="omnibox__display" aria-hidden="true">
-              {presentation.kind === 'web' ? (
+              {betweenSections ? (
+                <span className="omnibox__dim">…</span>
+              ) : presentation.kind === 'web' ? (
                 <span className="omnibox__url">
                   {parts.prefix && <span className={security === 'dangerous' ? 'omnibox__scheme is-struck' : 'omnibox__dim'}>{parts.prefix}</span>}
                   <span className="omnibox__host">{parts.host}</span>
