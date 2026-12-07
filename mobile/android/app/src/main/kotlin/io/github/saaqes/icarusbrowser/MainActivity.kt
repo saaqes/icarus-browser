@@ -79,16 +79,9 @@ class MainActivity : Activity(), TabHost {
     private lateinit var findBar: LinearLayout
     private lateinit var findField: EditText
     private lateinit var findCount: TextView
-    private lateinit var shieldBadge: TextView
-    private lateinit var shieldIcon: ImageView
     private lateinit var tabsCount: TextView
     private lateinit var toolbar: View
-    private lateinit var backButton: ImageButton
-    private lateinit var reloadButton: ImageButton
-    /** Solo en pantallas anchas; en teléfonos «Adelante» está en el menú, como en Chrome. */
-    private var forwardButton: ImageButton? = null
-    /** Shield en la barra solo si hay espacio; si no, en el menú. */
-    private var shieldInToolbar = false
+    private lateinit var shareButton: ImageButton
 
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
@@ -174,7 +167,6 @@ class MainActivity : Activity(), TabHost {
             onFocusChanged = { focused -> if (focused) showSuggestions(omnibox.text) else suggestions.hide() },
             onQueryChanged = ::showSuggestions,
             onRebaseSubmit = ::submitRebase,
-            onStar = ::toggleBookmark,
         )
         suggestions = SuggestionsView(this, w).apply { hide() }
         newTab = NewTabView(this, w, onSearch = { omnibox.focus() }, onOpen = ::submitAddress, onEditShortcut = ::editShortcut, onShield = { openSettings("shield") })
@@ -222,40 +214,17 @@ class MainActivity : Activity(), TabHost {
         render()
     }
 
-    /**
-     * Barra superior: atrás, recargar, dirección (con la estrella), pestañas y menú.
-     * En pantallas anchas (tabletas, horizontal) añade «Adelante» y Shield; en
-     * teléfonos están en el menú para que la dirección tenga el máximo ancho.
-     */
     private fun buildToolbar(): View {
         val p = look.palette
-        val wide = resources.configuration.screenWidthDp >= 600
-        shieldInToolbar = wide
         fun compact(button: ImageButton) = button.apply {
-            layoutParams = LinearLayout.LayoutParams(dp(40), dp(44))
-            minimumWidth = dp(40)
+            layoutParams = LinearLayout.LayoutParams(dp(44), dp(48))
         }
-        backButton = compact(w.iconButton(R.drawable.icarus_back, "Atrás") { currentTab?.goBack() })
-        reloadButton = compact(w.iconButton(R.drawable.icarus_reload, "Recargar") {
-            val tab = currentTab ?: return@iconButton
-            if (tab.loading) tab.stop() else tab.reload()
+        val home = compact(w.iconButton(R.drawable.icarus_home, "Inicio") {
+            openInternal(InternalPage.NEW_TAB)
         })
-        forwardButton = if (wide) compact(w.iconButton(R.drawable.icarus_forward, "Adelante") { currentTab?.goForward() }) else null
-        val shield = FrameLayout(this).apply {
-            background = pressable(look, null, 22)
-            contentDescription = "ICARUS Shield"
-            shieldIcon = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER }
-            addView(shieldIcon, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            shieldBadge = w.text("", 10f, look.onAccent, bold = true).apply {
-                background = rounded(look.accent, 8)
-                setPadding(dp(4), 0, dp(4), 0)
-                gravity = Gravity.CENTER
-                minWidth = dp(16)
-            }
-            addView(shieldBadge, FrameLayout.LayoutParams(WRAP_CONTENT, dp(16), Gravity.TOP or Gravity.END).apply { setMargins(0, dp(4), dp(2), 0) })
-            setOnClickListener { showShieldSheet() }
-            layoutParams = LinearLayout.LayoutParams(dp(40), dp(44))
-        }
+        shareButton = compact(w.iconButton(R.drawable.toolbar_share, "Compartir") {
+            currentTab?.let { share(it) }
+        })
         tabsCount = w.text("1", 13f, p.fg1, bold = true).apply {
             gravity = Gravity.CENTER
             background = rounded(android.graphics.Color.TRANSPARENT, 6, p.fg2, 1.6f)
@@ -265,18 +234,16 @@ class MainActivity : Activity(), TabHost {
             addView(tabsCount, FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
             setOnClickListener { showTabsSheet() }
             contentDescription = "Ver pestañas"
-            layoutParams = LinearLayout.LayoutParams(dp(40), dp(44))
+            layoutParams = LinearLayout.LayoutParams(dp(44), dp(48))
         }
         val menu = compact(w.iconButton(R.drawable.icarus_more, "Menú") { showMenu() })
         return w.horizontal(spacingDp = 2) {
             setBackgroundColor(p.toolbarBg)
             setPadding(dp(4), dp(6), dp(4), dp(6))
             contentDescription = "Barra de navegación"
-            addView(backButton)
-            forwardButton?.let { addView(it) }
-            addView(reloadButton)
+            addView(home)
             addView(omnibox.view, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = dp(2); marginEnd = dp(2) })
-            if (wide) addView(shield)
+            addView(shareButton)
             addView(tabsButton)
             addView(menu)
         }
@@ -478,31 +445,11 @@ class MainActivity : Activity(), TabHost {
 
     private fun updateChrome() {
         val tab = currentTab ?: return
-        val p = look.palette
         progress.setProgress(if (tab.loading && !tab.showingNewTab) tab.progress else 100)
         tabsCount.text = if (tabs.size > 99) "99+" else tabs.size.toString()
-        val shield = app.shield.state()
-        val siteAllowed = !tab.showingNewTab && app.shield.isSiteAllowed(tab.url)
-        val active = shield.enabled && !siteAllowed
-        shieldIcon.setIcon(if (active) R.drawable.icarus_shield else R.drawable.icarus_shield_off, if (active) look.accent else p.fg3)
-        val count = if (tab.showingNewTab) 0 else tab.blocked.get()
-        shieldBadge.text = if (count > 99) "99+" else count.toString()
-        shieldBadge.visibility = if (count > 0 && active) View.VISIBLE else View.GONE
-        (shieldBadge.parent as? View)?.contentDescription = if (active) {
-            "ICARUS Shield: $count ${if (count == 1) "solicitud bloqueada" else "solicitudes bloqueadas"} en esta página"
-        } else {
-            "ICARUS Shield: inactivo en esta página"
-        }
-        backButton.isEnabled = tab.canGoBack
-        backButton.alpha = if (tab.canGoBack) 1f else 0.4f
-        forwardButton?.isEnabled = tab.canGoForward
-        forwardButton?.alpha = if (tab.canGoForward) 1f else 0.4f
-        val canReload = !tab.showingNewTab && tab.webView != null
-        reloadButton.isEnabled = canReload
-        reloadButton.alpha = if (canReload) 1f else 0.4f
-        reloadButton.setIcon(if (tab.loading && canReload) R.drawable.icarus_close else R.drawable.icarus_reload, p.fg2)
-        reloadButton.contentDescription = if (tab.loading && canReload) "Detener" else "Recargar"
-        omnibox.setBookmarked(!tab.showingNewTab && app.bookmarks.find(tab.url) != null)
+        (tabsCount.parent as View).contentDescription = "Ver pestañas (${tabs.size})"
+        shareButton.isEnabled = !tab.showingNewTab && UrlUtils.parseWebUrl(tab.url) != null
+        shareButton.alpha = if (shareButton.isEnabled) 1f else 0.4f
     }
 
     /* --------------------------- Barra de direcciones --------------------------- */
@@ -759,9 +706,10 @@ class MainActivity : Activity(), TabHost {
                 gravity = Gravity.CENTER
                 setPadding(dp(8), dp(4), dp(8), dp(4))
                 val actions = listOf(
+                    Triple(R.drawable.icarus_back, "Atrás", tab?.canGoBack == true) to { tab?.goBack() },
                     Triple(R.drawable.icarus_forward, "Adelante", tab?.canGoForward == true) to { tab?.goForward() },
                     Triple(if (bookmarked) R.drawable.icarus_star_filled else R.drawable.icarus_star, if (bookmarked) "Editar favorito" else "Añadir a Favoritos", page != null) to { toggleBookmark() },
-                    Triple(R.drawable.icarus_external, "Compartir", page != null) to { page?.let { share(it) } },
+                    Triple(if (page?.loading == true) R.drawable.icarus_close else R.drawable.icarus_reload, if (page?.loading == true) "Detener" else "Recargar", page?.webView != null) to { if (page?.loading == true) page.stop() else page?.reload() },
                     Triple(R.drawable.icarus_info, "Información del sitio", page != null) to { showSiteInfo() },
                 )
                 actions.forEach { (spec, action) ->
@@ -779,13 +727,11 @@ class MainActivity : Activity(), TabHost {
             addView(w.row(R.drawable.icarus_bookmarks, "Favoritos") { dialog.dismiss(); openInternal(InternalPage.BOOKMARKS) })
             addView(w.row(R.drawable.icarus_history, "Historial") { dialog.dismiss(); openInternal(InternalPage.HISTORY) })
             addView(w.row(R.drawable.icarus_download, "Descargas") { dialog.dismiss(); openInternal(InternalPage.DOWNLOADS) })
-            if (!shieldInToolbar) {
-                val blocked = page?.blocked?.get() ?: 0
-                addView(w.row(R.drawable.icarus_shield, "ICARUS Shield", if (page == null) null else "$blocked ${if (blocked == 1) "solicitud bloqueada" else "solicitudes bloqueadas"} en esta página") {
-                    dialog.dismiss()
-                    showShieldSheet()
-                })
-            }
+            val blocked = page?.blocked?.get() ?: 0
+            addView(w.row(R.drawable.icarus_shield, "ICARUS Shield", if (page == null) null else "$blocked ${if (blocked == 1) "solicitud bloqueada" else "solicitudes bloqueadas"} en esta página") {
+                dialog.dismiss()
+                showShieldSheet()
+            })
             if (page != null) {
                 addView(w.row(R.drawable.icarus_search, "Buscar en la página") { dialog.dismiss(); openFind() })
                 addView(w.row(R.drawable.icarus_copy, "Copiar dirección real") { dialog.dismiss(); copy(page.url) })

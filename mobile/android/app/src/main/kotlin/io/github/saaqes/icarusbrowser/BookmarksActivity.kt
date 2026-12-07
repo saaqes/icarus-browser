@@ -93,7 +93,7 @@ class BookmarksActivity : ScreenActivity() {
             }
             if (matching.isEmpty()) {
                 list.addView(w.hint(
-                    if (data.items.isEmpty()) "Aún no tienes favoritos. Toca la estrella de la barra de direcciones para guardar la página actual."
+                    if (data.items.isEmpty()) "Aún no tienes favoritos. Abre el menú y toca la estrella para guardar la página actual."
                     else "Ningún favorito coincide con la búsqueda.",
                 ).apply { setPadding(dp(4), dp(16), dp(4), 0) })
             }
