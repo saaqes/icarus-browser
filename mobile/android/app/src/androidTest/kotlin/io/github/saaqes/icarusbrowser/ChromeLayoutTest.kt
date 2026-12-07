@@ -4,7 +4,10 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.util.Base64
 import android.util.Log
+import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
+import android.widget.EditText
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -173,6 +176,34 @@ class ChromeLayoutTest {
                 Log.i("IcarusLayout", "$theme: barra en y=$top (estado $statusBar), teclado ${if (imeVisible) "visible" else "no mostrado por el emulador"}")
                 if (theme == ThemeId.ESSENTIAL) screenshot("barra-con-teclado")
                 onMain(scenario) { it.leaveAddressBar() }
+            }
+        }
+    }
+
+    /** Barra como Chrome para Android: Inicio, dirección, Compartir, pestañas y menú, en ese orden. */
+    @Test
+    fun laBarraMuestraInicioDireccionCompartirPestanasYMenu() {
+        fun hasField(view: View): Boolean =
+            view is EditText || (view is ViewGroup && (0 until view.childCount).any { hasField(view.getChildAt(it)) })
+        for (theme in listOf(ThemeId.ICARUS, ThemeId.ESSENTIAL, ThemeId.PANORAMA)) {
+            setLook(theme)
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                waitFor(scenario, "pestaña inicial") { it.currentTab != null && it.toolbarView.width > 0 }
+                val items = onMain(scenario) { activity ->
+                    val bar = activity.toolbarView as ViewGroup
+                    (0 until bar.childCount).map { bar.getChildAt(it) }.filter { it.visibility == View.VISIBLE }.map { child ->
+                        val label = if (hasField(child)) "URL" else child.contentDescription?.toString().orEmpty().substringBefore(" (")
+                        val x = IntArray(2).also { child.getLocationOnScreen(it) }[0]
+                        Triple(label, x, child.width)
+                    }
+                }
+                assertEquals("$theme: orden de la barra", listOf("Inicio", "URL", "Compartir", "Ver pestañas", "Menú"), items.map { it.first })
+                items.zipWithNext().forEach { (left, right) ->
+                    assertTrue("$theme: ${left.first} queda a la izquierda de ${right.first}", left.second + left.third <= right.second + 1)
+                }
+                assertTrue("$theme: todos los elementos tienen ancho", items.all { it.third > 0 })
+                assertTrue("$theme: la dirección ocupa el espacio sobrante", items[1].third > items.filter { it.first != "URL" }.maxOf { it.third } * 2)
+                if (theme == ThemeId.ICARUS) screenshot("barra-orden")
             }
         }
     }
