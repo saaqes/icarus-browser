@@ -76,8 +76,7 @@ object AddressFormat {
  * válido, se muestra la dirección real que falló.
  *
  * «Editar base» (desde las sugerencias) deja en el campo solo la base y muestra el
- * sufijo que se conserva (`/#inicio`) a la derecha, como en escritorio. La estrella
- * de favoritos está dentro de la barra.
+ * sufijo que se conserva (`/#inicio`) a la derecha, como en escritorio.
  */
 class Omnibox(
     private val context: Context,
@@ -87,13 +86,11 @@ class Omnibox(
     private val onFocusChanged: (Boolean) -> Unit,
     private val onQueryChanged: (String) -> Unit,
     private val onRebaseSubmit: (base: String, split: AddressRebase.Split) -> Unit = { _, _ -> },
-    private val onStar: () -> Unit = {},
 ) {
     private val p = w.look.palette
     private var realUrl: String = InternalPage.NEW_TAB.url
     private var certificateError = false
     private var updating = false
-    private var bookmarked = false
     /** Edición de la base en curso: el sufijo queda fijo. */
     var rebase: AddressRebase.Split? = null
         private set
@@ -150,7 +147,6 @@ class Omnibox(
             }
             updating = false
             refreshIcon()
-            refreshStar()
             onFocusChanged(focused)
             if (focused) onQueryChanged(text.toString())
         }
@@ -180,12 +176,6 @@ class Omnibox(
         })
     }
 
-    private val starButton = ImageView(context).apply {
-        scaleType = ImageView.ScaleType.CENTER
-        background = context.pressable(w.look, null, 18)
-        setOnClickListener { onStar() }
-    }
-
     val view: LinearLayout = w.horizontal(spacingDp = 2) {
         background = context.rounded(p.omniboxBg, if (w.look.theme == io.github.saaqes.icarusbrowser.core.ThemeId.PANORAMA) 12 else 22, p.border1)
         setPadding(w.dp(4), 0, w.dp(4), 0)
@@ -193,7 +183,6 @@ class Omnibox(
         addView(securityIcon, LinearLayout.LayoutParams(w.dp(36), w.dp(36)))
         addView(edit, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { gravity = Gravity.CENTER_VERTICAL })
         addView(suffixChip, LinearLayout.LayoutParams(WRAP_CONTENT, w.dp(30)).apply { gravity = Gravity.CENTER_VERTICAL })
-        addView(starButton, LinearLayout.LayoutParams(w.dp(36), w.dp(36)))
     }
 
     /** Base y sufijo de la página actual (null en páginas internas o con un error de certificado). */
@@ -216,7 +205,6 @@ class Omnibox(
         edit.setText(split.base)
         edit.selectAll()
         updating = false
-        refreshStar()
         onQueryChanged(split.base)
     }
 
@@ -225,20 +213,7 @@ class Omnibox(
         rebase = null
         suffixChip.visibility = View.GONE
         edit.contentDescription = "Barra de direcciones"
-        refreshStar()
         if (edit.hasFocus()) onQueryChanged(edit.text.toString())
-    }
-
-    fun setBookmarked(value: Boolean) {
-        bookmarked = value
-        refreshStar()
-    }
-
-    private fun refreshStar() {
-        val show = !edit.hasFocus() && !certificateError && realUrl != InternalPage.NEW_TAB.url && UrlUtils.parseWebUrl(realUrl) != null
-        starButton.visibility = if (show) View.VISIBLE else View.GONE
-        starButton.setIcon(if (bookmarked) R.drawable.icarus_star_filled else R.drawable.icarus_star, if (bookmarked) w.look.accent else p.fg2)
-        starButton.contentDescription = if (bookmarked) "Editar favorito" else "Añadir a Favoritos"
     }
 
     /** `certificateError`: la página no se cargó porque su certificado no es válido. */
@@ -247,7 +222,6 @@ class Omnibox(
         this.certificateError = certificateError
         if (!edit.hasFocus()) showDisplay()
         refreshIcon()
-        refreshStar()
     }
 
     /** Con un error de certificado, la dirección real (sin dirección personalizada) y completa. */
@@ -298,7 +272,7 @@ class Omnibox(
         val (icon, color, description) = when {
             realUrl == InternalPage.NEW_TAB.url -> Triple(R.drawable.icarus_search, p.omniboxDim, "Buscar")
             certificateError -> Triple(R.drawable.icarus_warning, p.danger, "No seguro: el certificado no es válido")
-            display.secure -> Triple(R.drawable.icarus_lock, p.fg2, "Conexión segura: ver información del sitio")
+            display.secure -> Triple(R.drawable.icarus_sliders, p.fg2, "Conexión segura: ver información del sitio")
             display.insecure -> Triple(R.drawable.icarus_warning, p.warning, "No seguro: ver información del sitio")
             else -> Triple(R.drawable.icarus_info, p.fg2, "Información del sitio")
         }
