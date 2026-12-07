@@ -1,0 +1,1 @@
+Descarga manual de prueba del navegador del proyecto ICARUS. En Android el nombre visible del paquete y de la pestaña nueva es Chrome. El estilo Esencial usa el icono multicolor. Los APK anteriores con otro certificado requieren una instalación nueva. Desinstalar borra los datos locales.
