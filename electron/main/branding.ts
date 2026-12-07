@@ -92,7 +92,7 @@ export function resolveIdentity(state: BrandingState, build: BuildIdentityInfo):
   const baseName = buildCustom ? (build.name ?? ORIGINAL_APP_NAME) : STYLE_NAMES[style];
   const baseIcon: IdentityIcon = build.icon
     ? { kind: 'bundled', file: BUILD_IDENTITY_ICON_FILE, matchesExecutable: true }
-    : { kind: 'bundled', file: STYLE_ICON_FILES[style], matchesExecutable: style === 'icarus' };
+    : { kind: 'bundled', file: STYLE_ICON_FILES[style], matchesExecutable: style === 'google-inspired' };
   return {
     name: state.custom.name ?? baseName,
     icon: state.custom.iconHash ? { kind: 'custom', hash: state.custom.iconHash } : baseIcon,

@@ -53,7 +53,7 @@ class StoresTest {
         assertTrue(HistoryStore(File(dir, "history.json")).list().isEmpty())
         val profile = Profile(dir, defaults)
         assertEquals(7, profile.shortcuts.size)
-        assertEquals(ThemeId.ICARUS, profile.settings.theme)
+        assertEquals(ThemeId.ESSENTIAL, profile.settings.theme)
     }
 
     @Test

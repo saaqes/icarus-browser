@@ -123,7 +123,7 @@ try {
   // Identidad visible con la que se compiló (branding/identity.json; ver docs/IDENTITY.md).
   const brandingFile = join(projectDir, 'branding', 'identity.json');
   const branding = existsSync(brandingFile) ? JSON.parse(readFileSync(brandingFile, 'utf8')) : null;
-  const expectedName = branding?.name ?? 'ICARUS Browser';
+  const expectedName = branding?.name ?? (process.platform === 'win32' && !branding?.icon ? 'ICARUS Esencial' : 'ICARUS Browser');
   await eventually(() => ui.evaluate(`document.title === ${JSON.stringify(expectedName)}`), `La ventana no se llama «${expectedName}»`);
   const buildIdentity = await ui.evaluate('JSON.stringify(window.icarusNative.buildIdentity)');
   if (branding) {

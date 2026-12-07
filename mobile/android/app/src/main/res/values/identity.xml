@@ -3,5 +3,7 @@
 <resources>
     <!-- true: el lanzador muestra siempre el nombre y el icono de la identidad, sea cual sea el estilo. -->
     <bool name="custom_identity">false</bool>
+    <bool name="esencial_default">true</bool>
+    <item type="mipmap" name="application_icon">@mipmap/ic_launcher_esencial</item>
     <color name="icarus_identity_background">#FFFFFF</color>
 </resources>

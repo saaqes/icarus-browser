@@ -47,8 +47,8 @@ describe('icono y nombre de la aplicación según el estilo', () => {
   it('cada estilo usa su .ico; ICARUS vuelve al icono del ejecutable', () => {
     const icon = (style: BrandingState['style']) => resolveIdentity(state(style), NO_BUILD_IDENTITY).icon;
     expect(shortcutIcon(icon('edge-inspired'), DIRS, EXE)).toEqual({ icon: join(ICONS, 'panorama.ico'), iconIndex: 0 });
-    expect(shortcutIcon(icon('google-inspired'), DIRS, EXE)).toEqual({ icon: join(ICONS, 'esencial.ico'), iconIndex: 0 });
-    expect(shortcutIcon(icon('icarus'), DIRS, EXE)).toEqual({ icon: EXE, iconIndex: 0 });
+    expect(shortcutIcon(icon('google-inspired'), DIRS, EXE)).toEqual({ icon: EXE, iconIndex: 0 });
+    expect(shortcutIcon(icon('icarus'), DIRS, EXE)).toEqual({ icon: join(ICONS, 'icarus.ico'), iconIndex: 0 });
     expect(windowIconPath(icon('google-inspired'), DIRS, 'linux')).toBe(join(ICONS, 'esencial.png'));
     expect(windowIconPath(icon('google-inspired'), DIRS, 'win32')).toBe(join(ICONS, 'esencial.ico'));
   });
@@ -69,9 +69,9 @@ describe('icono y nombre de la aplicación según el estilo', () => {
     const read = (path: string) => links[path] ?? null;
     const panorama = shortcutIcon(resolveIdentity(state('edge-inspired'), NO_BUILD_IDENTITY).icon, DIRS, EXE);
     expect(shortcutsToUpdate([startMenu!, desktop!, pinned!, '/otro.lnk'], read, EXE, panorama)).toEqual([startMenu]);
-    // Volver a ICARUS: el del escritorio recupera el icono del ejecutable; el del menú ya lo tiene.
+    // Volver a ICARUS aplica el icono de ese estilo a los dos accesos.
     const icarus = shortcutIcon(resolveIdentity(state('icarus'), NO_BUILD_IDENTITY).icon, DIRS, EXE);
-    expect(shortcutsToUpdate([startMenu!, desktop!, pinned!, '/otro.lnk'], read, EXE, icarus)).toEqual([desktop]);
+    expect(shortcutsToUpdate([startMenu!, desktop!, pinned!, '/otro.lnk'], read, EXE, icarus)).toEqual([startMenu, desktop]);
   });
 });
 
@@ -79,7 +79,7 @@ describe('identidad personalizada y de la compilación', () => {
   it('sin identidad, el nombre y el icono son los del estilo', () => {
     expect(resolveIdentity(state('google-inspired'), NO_BUILD_IDENTITY)).toEqual({
       name: 'ICARUS Esencial',
-      icon: { kind: 'bundled', file: 'esencial', matchesExecutable: false },
+      icon: { kind: 'bundled', file: 'esencial', matchesExecutable: true },
     });
   });
 
@@ -103,7 +103,7 @@ describe('identidad personalizada y de la compilación', () => {
     // Su icono es el del ejecutable: los accesos directos vuelven a él.
     expect(shortcutIcon(resolved.icon, DIRS, EXE)).toEqual({ icon: EXE, iconIndex: 0 });
     // Solo nombre: el icono es el original de ICARUS, no el del estilo.
-    expect(resolveIdentity(state('edge-inspired'), { name: 'Nova', icon: false }).icon).toEqual({ kind: 'bundled', file: 'icarus', matchesExecutable: true });
+    expect(resolveIdentity(state('edge-inspired'), { name: 'Nova', icon: false }).icon).toEqual({ kind: 'bundled', file: 'icarus', matchesExecutable: false });
     // Y la personalizada sigue ganando.
     expect(resolveIdentity(state('icarus', { name: 'Otra' }), build).name).toBe('Otra');
   });

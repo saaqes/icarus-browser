@@ -77,8 +77,9 @@ try {
   for (const [style, iosName] of Object.entries(STYLES)) {
     const svg = readFileSync(join(iconsDir, `${style}.svg`), 'utf8');
     writeFileSync(join(iconsDir, `${style}.png`), await render(svg, 512));
+    const windowsSvg = style === 'esencial' ? readFileSync(join(iconsDir, 'esencial-windows.svg'), 'utf8') : svg;
     const images = [];
-    for (const size of ICO_SIZES) images.push({ size, png: await render(svg, size) });
+    for (const size of ICO_SIZES) images.push({ size, png: await render(windowsSvg, size) });
     writeFileSync(join(iconsDir, `${style}.ico`), buildIco(images));
     if (iosName) {
       const set = join(assetsDir, `${iosName}.appiconset`);

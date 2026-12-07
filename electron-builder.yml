@@ -32,7 +32,7 @@ win:
       arch: [x64]
     - target: zip
       arch: [x64]
-  icon: &identityIco build/icon.ico
+  icon: &identityIco build/icons/esencial.ico
   artifactName: ICARUS-Browser-${version}-win-${arch}.${ext}
 nsis:
   oneClick: false

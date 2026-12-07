@@ -28,7 +28,7 @@ enum class ColorMode(val id: String) {
 }
 
 data class Settings(
-    val theme: ThemeId = ThemeId.ICARUS,
+    val theme: ThemeId = ThemeId.ESSENTIAL,
     val colorMode: ColorMode = ColorMode.SYSTEM,
     /** `default` (el del estilo) o un id de mobile/shared/themes.json → accents. */
     val accent: String = "default",

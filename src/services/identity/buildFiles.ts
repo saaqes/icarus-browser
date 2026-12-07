@@ -74,7 +74,7 @@ export function applyBuilderIdentity(yml: string, identity: BuildIdentity): stri
 
 function builderIdentity(yml: string, identity: BuildIdentity): string {
   const name = identity.name ?? ORIGINAL_APP_NAME;
-  const ico = identity.icon ? IDENTITY_ICON_FILES.desktopIco : 'build/icon.ico';
+  const ico = identity.icon ? IDENTITY_ICON_FILES.desktopIco : 'build/icons/esencial.ico';
   const png = identity.icon ? IDENTITY_ICON_FILES.desktopPng : 'build/icon.png';
   // Solo la definición del ancla (tras «clave: »), no las menciones en los comentarios.
   let text = replaceOnce(yml, new RegExp(String.raw`^(\s*\w+: &identityName )${YAML_STRING}$`, 'm'), `$1${JSON.stringify(name)}`, 'el ancla &identityName');
@@ -116,6 +116,8 @@ export function androidIdentityValues(identity: BuildIdentity, background = '#FF
 <resources>
     <!-- true: el lanzador muestra siempre el nombre y el icono de la identidad, sea cual sea el estilo. -->
     <bool name="custom_identity">${custom}</bool>
+    <bool name="esencial_default">${!custom}</bool>
+    <item type="mipmap" name="application_icon">${custom ? '@mipmap/ic_launcher' : '@mipmap/ic_launcher_esencial'}</item>
     <color name="icarus_identity_background">${identity.icon ? background.toUpperCase() : '#FFFFFF'}</color>
 </resources>
 `;

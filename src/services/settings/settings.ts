@@ -57,7 +57,7 @@ export function createDefaultSettings(): Settings {
       showHomeButton: true,
     },
     appearance: {
-      theme: 'icarus',
+      theme: (globalThis as { icarusNative?: { platform: string } }).icarusNative?.platform === 'win32' ? 'google-inspired' : 'icarus',
       themes: {
         'google-inspired': createDefaultThemeConfig('google-inspired'),
         'edge-inspired': createDefaultThemeConfig('edge-inspired'),

@@ -30,8 +30,8 @@
         android:name=".IcarusApp"
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:icon="@mipmap/application_icon"
+        android:roundIcon="@mipmap/application_icon"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Icarus"
@@ -62,10 +62,10 @@
         </activity>
 
         <!-- Icono y nombre del lanzador según el estilo (LauncherIcons.kt): solo uno está activo.
-             Son diseños propios de ICARUS, no logotipos de otros navegadores. -->
+             El alias activo determina el icono visible. -->
         <activity-alias
             android:name=".LauncherIcarus"
-            android:enabled="true"
+            android:enabled="@bool/custom_identity"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:label="@string/app_name"
@@ -78,7 +78,7 @@
         </activity-alias>
         <activity-alias
             android:name=".LauncherEsencial"
-            android:enabled="false"
+            android:enabled="@bool/esencial_default"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_esencial"
             android:label="@string/app_name_esencial"
