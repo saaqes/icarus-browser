@@ -1,0 +1,7 @@
+/* Icono personalizado de la aplicación: se muestra tal cual (ya es cuadrado y con su fondo). */
+.app-mark {
+  display: block;
+  flex: none;
+  object-fit: contain;
+  user-select: none;
+}

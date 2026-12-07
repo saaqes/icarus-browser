@@ -6,6 +6,7 @@
 
 import { useRef, useState } from 'react';
 import { useServices } from '../../app/ServicesContext';
+import { useAppIdentity } from '../../hooks/useAppIdentity';
 import { useAppearance } from '../../hooks/useAppearance';
 import { useBackgroundImage, useSettings } from '../../hooks/useStores';
 import { useMessages } from '../../i18n';
@@ -383,9 +384,12 @@ export function AppIconControl() {
   const t = m.customize.appIcon;
   const [settings, updateSettings] = useSettings();
   const { themeId } = useAppearance();
+  const identity = useAppIdentity();
   const selected = settings.appearance.appIcon;
+  // Un icono personalizado (o el de la compilación) sustituye a las variantes de los estilos.
+  const overridden = identity.iconOverridden;
   return (
-    <fieldset className="theme-picker app-icon-picker">
+    <fieldset className="theme-picker app-icon-picker" disabled={overridden}>
       <legend className="field-label">{t.title}</legend>
       <div className="theme-picker__options app-icon-picker__options">
         {APP_ICON_IDS.map((id) => (
@@ -403,6 +407,7 @@ export function AppIconControl() {
           </label>
         ))}
       </div>
+      {overridden && <p className="field-hint">{identity.custom.icon ? t.overridden : t.overriddenByBuild}</p>}
       <p className="field-hint">{t.hint}</p>
     </fieldset>
   );

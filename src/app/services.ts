@@ -6,6 +6,7 @@
 import { customAddressesSchema } from '../services/custom-addresses/store';
 import { backgroundImageSchema, type StoredBackgroundImage } from '../services/background/backgroundImage';
 import { bookmarksSchema } from '../services/bookmarks/bookmarks';
+import { identitySchema, type StoredIdentity } from '../services/identity/store';
 import type { BrowserEngine } from '../services/navigation/engine';
 import { createExternalBrowserEngine } from '../services/navigation/externalEngine';
 import { createNativeEngine } from '../services/navigation/nativeEngine';
@@ -30,6 +31,8 @@ export interface AppServices {
   customAddresses: PersistentStore<CustomAddress[]>;
   widgets: PersistentStore<WidgetData>;
   backgroundImage: PersistentStore<StoredBackgroundImage>;
+  /** Nombre e icono personalizados de la aplicación. */
+  identity: PersistentStore<StoredIdentity>;
   bookmarks: PersistentStore<BookmarksData>;
   /** Solo se guarda si el usuario eligió restaurar la sesión al iniciar. */
   session: PersistentStore<StoredSession>;
@@ -81,6 +84,7 @@ export function createAppServices(options: AppServicesOptions = {}): AppServices
     customAddresses: createPersistentStore(storage, customAddressesSchema, { onSaveError }),
     widgets: createPersistentStore(storage, widgetDataSchema, { onSaveError }),
     backgroundImage: createPersistentStore(storage, backgroundImageSchema, { onSaveError }),
+    identity: createPersistentStore(storage, identitySchema, { onSaveError }),
     bookmarks: createPersistentStore(storage, bookmarksSchema, { onSaveError }),
     engine: options.engine ?? (native ? createNativeEngine(native) : createExternalBrowserEngine()),
     native,

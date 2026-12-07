@@ -1,8 +1,7 @@
 import { useServices } from '../../../app/ServicesContext';
 import { useAppName } from '../../../hooks/useAppName';
-import { useAppearance } from '../../../hooks/useAppearance';
 import { useMessages } from '../../../i18n';
-import { IcarusMark } from '../../common/IcarusLogo';
+import { AppMark } from '../../common/AppMark';
 import { SettingsCard } from '../SettingsPage';
 import { AboutUpdatesCard } from './UpdatesSection';
 
@@ -11,11 +10,10 @@ export function AboutSection() {
   const t = m.settings.about;
   const { engine, native } = useServices();
   const appName = useAppName();
-  const { appIcon } = useAppearance();
   return (
     <>
       <section className="about-hero">
-        <IcarusMark size={64} tile variant={appIcon} />
+        <AppMark size={64} />
         <div>
           <p className="about-hero__name">{appName}</p>
           <p className="about-hero__version">

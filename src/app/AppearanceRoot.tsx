@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { OverlayRootContext } from '../components/common/OverlayRoot';
+import { useAppIdentity } from '../hooks/useAppIdentity';
 import { useAppearance } from '../hooks/useAppearance';
-import { useMessages } from '../i18n';
+import { useIdentity } from '../hooks/useStores';
 import { useServices } from './ServicesContext';
 
 /**
@@ -12,8 +13,8 @@ import { useServices } from './ServicesContext';
 export function AppearanceRoot({ children }: { children: ReactNode }) {
   const appearance = useAppearance();
   const { native } = useServices();
-  const m = useMessages();
-  const appName = m.app.styleNames[appearance.appIcon];
+  const appName = useAppIdentity().name;
+  const [identity] = useIdentity();
   const [overlayRoot, setOverlayRoot] = useState<HTMLElement | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -30,13 +31,18 @@ export function AppearanceRoot({ children }: { children: ReactNode }) {
     }
   }, [appearance.mode, appearance.themeId, native]);
 
-  // Nombre e icono de la aplicación (los del estilo o los elegidos en Apariencia): título de
-  // la ventana (barra de tareas, Alt+Tab) y, en escritorio, el icono de la ventana, del Dock
-  // y de los accesos directos.
+  // Nombre e icono de la aplicación (los del estilo, los de la compilación o los personalizados
+  // en Apariencia): título de la ventana (barra de tareas, Alt+Tab) y, en escritorio, el icono
+  // de la ventana, del Dock y de los accesos directos.
   useEffect(() => {
     document.title = appName;
+  }, [appName]);
+  useEffect(() => {
     native?.window.setStyle(appearance.appIcon);
-  }, [appName, appearance.appIcon, native]);
+  }, [appearance.appIcon, native]);
+  useEffect(() => {
+    native?.window.setIdentity({ name: identity.name, icon: identity.icon });
+  }, [identity.icon, identity.name, native]);
 
   const style = {
     '--accent': appearance.accent,

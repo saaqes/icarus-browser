@@ -8,6 +8,8 @@
  *   lleva la clave pública con la que la app verifica las actualizaciones
  *   (build/update-public-key.pem). Va dentro de app.asar, cuya integridad comprueba
  *   Electron al arrancar.
+ * - También lleva la identidad visible con la que se compila (branding/identity.json, ver
+ *   docs/IDENTITY.md): el nombre de los accesos directos y si hay icono propio.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -36,7 +38,22 @@ if (existsSync(KEY_FILE)) {
   }
 }
 
-writeFileSync('dist-electron/build-info.json', JSON.stringify({ version, commit: commit(), updatePublicKey }, null, 2) + '\n');
+/** Identidad visible: la que aplicó scripts/identity.mjs (null = la original de ICARUS). */
+function identity() {
+  const file = 'branding/identity.json';
+  if (!existsSync(file)) return null;
+  let raw;
+  try {
+    raw = JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    console.error(`${file} no es JSON válido. Vuelve a aplicarla con «npm run identity -- apply».`);
+    process.exit(1);
+  }
+  const name = typeof raw?.name === 'string' ? raw.name : null;
+  return { name, icon: existsSync('build/icons/identidad.png') };
+}
+
+writeFileSync('dist-electron/build-info.json', JSON.stringify({ version, commit: commit(), updatePublicKey, identity: identity() }, null, 2) + '\n');
 if (!updatePublicKey) {
   console.warn(`Aviso: falta ${KEY_FILE}. Esta compilación no podrá verificar ni instalar actualizaciones (ver docs/UPDATES.md).`);
 }

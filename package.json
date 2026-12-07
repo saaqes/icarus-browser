@@ -2,7 +2,7 @@
   "name": "icarus-browser",
   "productName": "ICARUS Browser",
   "private": true,
-  "version": "0.2.6",
+  "version": "0.2.7",
   "description": "ICARUS Browser: navegador de escritorio con Chromium integrado, tres estilos visuales, alias de URL y bloqueo de anuncios ICARUS Shield.",
   "author": "saaqes",
   "homepage": "https://github.com/saaqes/icarus-browser",
@@ -30,6 +30,7 @@
     "dist:dir": "npm run build && electron-builder --dir --publish never",
     "dist:mac": "npm run build && electron-builder --mac --publish never",
     "update:psl": "node scripts/update-public-suffix-list.mjs",
+    "identity": "node scripts/identity.mjs",
     "version": "npm run build:electron && node scripts/release/version.mjs sync && git add mobile/ios/App/project.yml"
   },
   "devDependencies": {

@@ -16,7 +16,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
 import { createRequire } from 'node:module';
@@ -486,6 +486,55 @@ await step('10. Comprobar los tres temas (con el nombre y el icono de la aplicac
   await eventually(() => brandingStyle() === 'icarus', 'Volver a «Según el estilo» no recuperó el icono');
   await win.keyboard.press('Escape');
   return `${seen.join(', ')} · icono elegido aparte: ICARUS Panorama con el estilo ICARUS`;
+});
+
+await step('10b. Identidad de la aplicación: nombre, icono subido y restaurar sin tocar los datos', async () => {
+  const branding = () => {
+    try {
+      return JSON.parse(readFileSync(join(dataDir, 'branding.json'), 'utf8')).data;
+    } catch {
+      return null;
+    }
+  };
+  const windowTitle = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getTitle());
+  const identityFiles = () => (existsSync(join(dataDir, 'identidad')) ? readdirSync(join(dataDir, 'identidad')).sort() : []);
+  const dataBefore = readdirSync(dataDir).filter((file) => file !== 'identidad').sort();
+  await openSettings('Apariencia');
+  // Nombre: el de otro navegador no se acepta; uno propio cambia la ventana al momento.
+  const name = win.getByRole('textbox', { name: 'Nombre', exact: true });
+  await name.fill('Google Chrome');
+  await win.getByRole('button', { name: 'Aplicar nombre' }).click();
+  await eventually(() => win.getByText(/Ese nombre es de otro navegador/).isVisible(), 'Se aceptó el nombre de otro navegador');
+  await name.fill('Nova');
+  await win.getByRole('button', { name: 'Aplicar nombre' }).click();
+  await eventually(async () => (await windowTitle()) === 'Nova', 'El nombre personalizado no llegó a la ventana');
+  await eventually(() => branding()?.custom?.name === 'Nova', 'El proceso principal no guardó el nombre');
+  // Icono: una imagen SVG se convierte en PNG de 1024 px y en .ico para la ventana y los accesos directos.
+  const svg = join(downloadDir, 'nova.svg');
+  writeFileSync(svg, '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" rx="48" fill="#0f766e"/><circle cx="128" cy="128" r="70" fill="#fde68a"/></svg>');
+  await win.getByTestId('identity-icon-input').setInputFiles(svg);
+  await eventually(() => /^[0-9a-f]{64}$/.test(branding()?.custom?.iconHash ?? ''), 'El proceso principal no recibió el icono');
+  await eventually(() => identityFiles().length === 2, 'No se guardaron el PNG y el .ico del icono');
+  const files = identityFiles();
+  assert(files.some((file) => file.endsWith('.png')) && files.some((file) => file.endsWith('.ico')), `Archivos del icono: ${files.join(', ')}`);
+  const ico = readFileSync(join(dataDir, 'identidad', files.find((file) => file.endsWith('.ico'))));
+  assert(ico.readUInt16LE(2) === 1 && ico.readUInt16LE(4) === 7, 'El .ico no tiene los 7 tamaños (16–256 px)');
+  // Playwright no da por deshabilitado el <fieldset> en sí, sino los controles que contiene.
+  const variants = win.getByRole('group', { name: 'Icono de la aplicación' }).getByRole('radio');
+  assert((await variants.count()) === 4, `Opciones de icono por estilo: ${await variants.count()}`);
+  for (const radio of await variants.all()) assert(await radio.isDisabled(), 'Las variantes de los estilos siguen activas con un icono propio');
+  await eventually(() => win.locator('.identity-preview img.app-mark').first().isVisible(), 'La vista previa no muestra el icono subido');
+  // Restaurar: vuelve el original, se borran los iconos subidos y el resto de datos sigue ahí.
+  await win.getByRole('button', { name: 'Restaurar identidad original' }).click();
+  await win.getByRole('alertdialog').getByRole('button', { name: 'Restaurar', exact: true }).click();
+  await eventually(async () => (await windowTitle()) === 'ICARUS Browser', 'Restaurar no recuperó el nombre original');
+  await eventually(() => branding()?.custom?.name === null && branding()?.custom?.iconHash === null, 'El proceso principal no restauró la identidad');
+  await eventually(() => identityFiles().length === 0, 'No se borraron los iconos subidos');
+  const dataAfter = readdirSync(dataDir).filter((file) => file !== 'identidad').sort();
+  const lost = dataBefore.filter((file) => !dataAfter.includes(file));
+  assert(lost.length === 0, `Se perdieron datos al cambiar la identidad: ${lost.join(', ')}`);
+  await win.keyboard.press('Escape');
+  return 'Nova con icono SVG → .png + .ico de 7 tamaños → restaurada; datos intactos';
 });
 
 await step('11. Menús sobre la página: captura y ocultación de la vista', async () => {

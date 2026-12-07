@@ -120,6 +120,21 @@ try {
   assert(!info.node, 'La interfaz tiene acceso a Node.js');
   console.log(`  ✓ Interfaz cargada · ICARUS ${info.version} · Chromium ${info.chromium}`);
 
+  // Identidad visible con la que se compiló (branding/identity.json; ver docs/IDENTITY.md).
+  const brandingFile = join(projectDir, 'branding', 'identity.json');
+  const branding = existsSync(brandingFile) ? JSON.parse(readFileSync(brandingFile, 'utf8')) : null;
+  const expectedName = branding?.name ?? 'ICARUS Browser';
+  await eventually(() => ui.evaluate(`document.title === ${JSON.stringify(expectedName)}`), `La ventana no se llama «${expectedName}»`);
+  const buildIdentity = await ui.evaluate('JSON.stringify(window.icarusNative.buildIdentity)');
+  if (branding) {
+    const parsed = JSON.parse(buildIdentity);
+    assert(parsed?.name === branding.name, `La interfaz no recibió el nombre de la compilación (${buildIdentity.slice(0, 80)})`);
+    assert(Boolean(parsed?.icon) === (branding.icon === 'icon.png'), 'La interfaz no recibió el icono de la compilación');
+  } else {
+    assert(buildIdentity === 'null', `Identidad de compilación inesperada: ${buildIdentity.slice(0, 80)}`);
+  }
+  console.log(`  ✓ Identidad visible: «${expectedName}»${branding ? ' (de la compilación)' : ''}`);
+
   await ui.send('Page.bringToFront');
   await ui.evaluate(`(() => {
     const bar = document.querySelector('.toolbar input[role="combobox"]');

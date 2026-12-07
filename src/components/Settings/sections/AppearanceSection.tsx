@@ -10,6 +10,7 @@ import {
   ThemePicker,
   VisibilityControl,
 } from '../../Customize/AppearanceControls';
+import { IdentityControl } from '../../Customize/IdentityControl';
 import { SettingsCard } from '../SettingsPage';
 
 export function AppearanceSection() {
@@ -21,7 +22,8 @@ export function AppearanceSection() {
         <ColorModeControl />
         <AccentControl />
       </SettingsCard>
-      <SettingsCard title={m.customize.appIcon.title}>
+      <SettingsCard title={m.customize.identity.title} description={m.customize.identity.intro}>
+        <IdentityControl />
         <AppIconControl />
       </SettingsCard>
       <SettingsCard title={m.customize.background}>

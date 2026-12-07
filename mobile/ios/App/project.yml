@@ -13,8 +13,8 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.2.6"
-    CURRENT_PROJECT_VERSION: "20699"
+    MARKETING_VERSION: "0.2.7"
+    CURRENT_PROJECT_VERSION: "20799"
     CODE_SIGN_STYLE: Automatic
 targets:
   ICARUS:
@@ -39,7 +39,10 @@ targets:
     info:
       path: Generated/Info.plist
       properties:
-        CFBundleDisplayName: ICARUS
+        # Nombre bajo el icono e ICARUSCustomIdentity (identidad visible): los escribe
+        # scripts/identity.mjs. PRODUCT_NAME y el bundle id son internos y no cambian.
+        CFBundleDisplayName: "ICARUS"
+        ICARUSCustomIdentity: false
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: es
@@ -78,6 +81,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.saaqes.icarusbrowser
         PRODUCT_NAME: ICARUS
         TARGETED_DEVICE_FAMILY: "1,2"
+        # AppIcon, o AppIcon-Identidad con una identidad personalizada (scripts/identity.mjs).
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Iconos de los estilos Esencial y Panorama (AppIcon.swift); se generan con scripts/generate-style-icons.mjs.
         ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIcon-Esencial AppIcon-Panorama"

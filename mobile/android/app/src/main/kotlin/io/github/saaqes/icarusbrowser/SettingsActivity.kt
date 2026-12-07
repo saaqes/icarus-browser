@@ -113,7 +113,15 @@ class SettingsActivity : ScreenActivity() {
         // Icono y nombre de la app aparte del estilo: variantes propias de ICARUS, no los
         // logotipos de Chrome ni de Edge. Se aplican al salir de ICARUS (LauncherIcons).
         addView(w.sectionLabel("Icono de la aplicación"))
-        addView(w.card {
+        // Compilada con una identidad propia (docs/IDENTITY.md): su nombre e icono sustituyen a las variantes.
+        if (LauncherIcons.customIdentity(this@SettingsActivity)) {
+            addView(w.card {
+                val row = w.row(null, getString(R.string.app_name), "Identidad de esta compilación", null, null)
+                row.addView(android.widget.ImageView(context).apply { setImageResource(R.mipmap.ic_launcher) }, 0, LinearLayout.LayoutParams(dp(32), dp(32)))
+                addView(row)
+            })
+            addView(w.hint("Esta copia se compiló con su propio nombre e icono, que se usan con cualquier estilo. Se cambian al compilar (npm run identity); tus datos no se tocan.").apply { setPadding(dp(4), dp(6), dp(4), 0) })
+        } else addView(w.card {
             val choices = listOf(
                 null to ("Según el estilo" to "Ahora: ${launcherName(settings.theme)}"),
                 ThemeId.ICARUS to ("ICARUS" to launcherName(ThemeId.ICARUS)),
@@ -130,7 +138,9 @@ class SettingsActivity : ScreenActivity() {
                 addView(row)
             }
         })
-        addView(w.hint("Variantes propias del logotipo de ICARUS, no los logotipos de Google Chrome ni de Microsoft Edge. Algunos lanzadores tardan unos segundos en mostrar el icono nuevo o quitan el acceso de la pantalla de inicio (queda en el cajón de aplicaciones).").apply { setPadding(dp(4), dp(6), dp(4), 0) })
+        if (!LauncherIcons.customIdentity(this@SettingsActivity)) {
+            addView(w.hint("Variantes propias del logotipo de ICARUS, no los logotipos de Google Chrome ni de Microsoft Edge. Algunos lanzadores tardan unos segundos en mostrar el icono nuevo o quitan el acceso de la pantalla de inicio (queda en el cajón de aplicaciones).").apply { setPadding(dp(4), dp(6), dp(4), 0) })
+        }
 
         addView(w.sectionLabel("Navegación"))
         addView(w.card {

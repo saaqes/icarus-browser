@@ -38,18 +38,29 @@ struct SettingsView: View {
                 }
                 // Icono de la app aparte del estilo: variantes propias de ICARUS, no los logotipos
                 // de Chrome ni de Edge. iOS lo confirma con un aviso y no permite cambiar el nombre.
-                Section {
-                    Picker("Icono de la aplicación", selection: binding(\.appIcon)) {
-                        Text("Según el estilo").tag(ThemeId?.none)
-                        Text("ICARUS").tag(ThemeId?.some(.icarus))
-                        Text("Esencial (estilo Chrome)").tag(ThemeId?.some(.essential))
-                        Text("Panorama (estilo Edge)").tag(ThemeId?.some(.panorama))
+                if AppIcon.customIdentity {
+                    // Compilada con su propio nombre e icono (docs/IDENTITY.md): sustituyen a las variantes.
+                    Section {
+                        Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "ICARUS")
+                    } header: {
+                        Text("Icono de la aplicación")
+                    } footer: {
+                        Text("Esta copia se compiló con su propio nombre e icono, que se usan con cualquier estilo. Se cambian al compilar; tus datos no se tocan.")
                     }
-                    .pickerStyle(.inline)
-                } header: {
-                    Text("Icono de la aplicación")
-                } footer: {
-                    Text("Variantes propias del logotipo de ICARUS, no los logotipos de Google Chrome ni de Microsoft Edge. iOS pide confirmación y no permite cambiar el nombre bajo el icono.")
+                } else {
+                    Section {
+                        Picker("Icono de la aplicación", selection: binding(\.appIcon)) {
+                            Text("Según el estilo").tag(ThemeId?.none)
+                            Text("ICARUS").tag(ThemeId?.some(.icarus))
+                            Text("Esencial (estilo Chrome)").tag(ThemeId?.some(.essential))
+                            Text("Panorama (estilo Edge)").tag(ThemeId?.some(.panorama))
+                        }
+                        .pickerStyle(.inline)
+                    } header: {
+                        Text("Icono de la aplicación")
+                    } footer: {
+                        Text("Variantes propias del logotipo de ICARUS, no los logotipos de Google Chrome ni de Microsoft Edge. iOS pide confirmación y no permite cambiar el nombre bajo el icono.")
+                    }
                 }
                 Section("Navegación") {
                     Picker("Buscador", selection: binding(\.searchProvider)) {

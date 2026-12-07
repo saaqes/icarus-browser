@@ -299,6 +299,11 @@ export type NativeEvent =
   /** ICARUS va a reiniciarse para actualizarse: la interfaz guarda la sesión y lo confirma. */
   | { type: 'update-restart' };
 
+export interface NativeBuildIdentity {
+  name: string | null;
+  icon: string | null;
+}
+
 export interface IcarusNativeApi {
   apiVersion: number;
   platform: string;
@@ -307,6 +312,11 @@ export interface IcarusNativeApi {
   chromiumVersion: string;
   /** Carpeta donde ICARUS guarda los datos del usuario. */
   dataDirectory: string;
+  /**
+   * Identidad visible con la que se compiló esta copia (docs/IDENTITY.md), o null si es la
+   * original de ICARUS. `icon` es un PNG en data URL.
+   */
+  buildIdentity: NativeBuildIdentity | null;
   storage: {
     /** Copia de las claves `icarus.*` leída al arrancar. */
     snapshot: Record<string, string>;
@@ -340,6 +350,12 @@ export interface IcarusNativeApi {
     setTitleBarColors(colors: { color: string; symbolColor: string }): void;
     /** Icono de la aplicación (ventana, Dock y accesos directos de Windows) según el estilo. */
     setStyle(style: ThemeId): void;
+    /**
+     * Identidad personalizada (null en cada parte = la original): nombre del panel «Acerca de»
+     * y del menú de macOS, e icono de la ventana, del Dock y de los accesos directos de Windows.
+     * `icon` es un PNG en data URL.
+     */
+    setIdentity(identity: { name: string | null; icon: string | null }): void;
   };
   files: {
     /** Pide dónde guardar (diálogo del sistema) y escribe el texto; propone `name`. */

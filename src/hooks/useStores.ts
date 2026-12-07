@@ -22,4 +22,5 @@ export const useShortcuts = () => useStore(useServices().shortcuts);
 export const useCustomAddresses = () => useStore(useServices().customAddresses);
 export const useWidgetData = () => useStore(useServices().widgets);
 export const useBackgroundImage = () => useStore(useServices().backgroundImage);
+export const useIdentity = () => useStore(useServices().identity);
 export const useBookmarks = () => useStore(useServices().bookmarks);

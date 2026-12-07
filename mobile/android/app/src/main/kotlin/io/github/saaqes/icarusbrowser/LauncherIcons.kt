@@ -13,8 +13,14 @@ import io.github.saaqes.icarusbrowser.core.ThemeId
  * Android no permite cambiar el icono de otra forma. Algunos lanzadores tardan unos
  * segundos en mostrar el nuevo o quitan el acceso de la pantalla de inicio del anterior
  * (queda en el cajón de aplicaciones).
+ *
+ * Si la app se compiló con una identidad personalizada (scripts/identity.mjs, docs/IDENTITY.md),
+ * el alias de ICARUS lleva su nombre e icono y es el único activo, sea cual sea el estilo.
  */
 object LauncherIcons {
+    /** Compilada con identidad personalizada (res/values/identity.xml). */
+    fun customIdentity(context: Context): Boolean = context.resources.getBoolean(R.bool.custom_identity)
+
     private val ALIASES = mapOf(ThemeId.ICARUS to "LauncherIcarus", ThemeId.ESSENTIAL to "LauncherEsencial", ThemeId.PANORAMA to "LauncherPanorama")
 
     /** Los alias están en el paquete de las clases (namespace), no en el applicationId. */
@@ -29,7 +35,8 @@ object LauncherIcons {
     }
 
     /** Primero activa el del estilo y después desactiva los demás: nunca se queda sin icono. */
-    fun apply(context: Context, theme: ThemeId) {
+    fun apply(context: Context, requested: ThemeId) {
+        val theme = if (customIdentity(context)) ThemeId.ICARUS else requested
         val manager = context.packageManager
         val wanted = component(context, theme)
         if (!isEnabled(manager, wanted, theme)) {

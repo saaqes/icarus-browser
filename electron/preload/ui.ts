@@ -8,7 +8,7 @@
  */
 
 import { contextBridge, ipcRenderer } from 'electron';
-import type { IcarusNativeApi, NativeEvent } from '../../src/types/native';
+import type { IcarusNativeApi, NativeBuildIdentity, NativeEvent } from '../../src/types/native';
 
 interface Bootstrap {
   snapshot: Record<string, string>;
@@ -16,6 +16,7 @@ interface Bootstrap {
   chromiumVersion: string;
   engineName: string;
   dataDirectory: string;
+  buildIdentity: NativeBuildIdentity | null;
 }
 
 const bootstrap = (ipcRenderer.sendSync('icarus:bootstrap') as Bootstrap | null) ?? {
@@ -24,6 +25,7 @@ const bootstrap = (ipcRenderer.sendSync('icarus:bootstrap') as Bootstrap | null)
   chromiumVersion: '',
   engineName: 'Chromium',
   dataDirectory: '',
+  buildIdentity: null,
 };
 
 const invoke = <T>(channel: string, ...args: unknown[]) => ipcRenderer.invoke(channel, ...args) as Promise<T>;
@@ -36,6 +38,7 @@ const api: IcarusNativeApi = {
   engineName: bootstrap.engineName,
   chromiumVersion: bootstrap.chromiumVersion,
   dataDirectory: bootstrap.dataDirectory,
+  buildIdentity: bootstrap.buildIdentity ?? null,
   storage: {
     snapshot: bootstrap.snapshot,
     setItem: (key, value) => send('icarus:storage:set', key, value),
@@ -59,6 +62,7 @@ const api: IcarusNativeApi = {
   window: {
     setTitleBarColors: ({ color, symbolColor }) => send('icarus:window:titlebar', color, symbolColor),
     setStyle: (style) => send('icarus:window:style', style),
+    setIdentity: ({ name, icon }) => send('icarus:window:identity', name, icon),
   },
   files: {
     saveText: (name, content) => invoke('icarus:files:save-text', name, content),

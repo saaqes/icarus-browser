@@ -25,6 +25,8 @@ jobs:
       - run: npm run build
       - name: Versión única (package.json, Android e iPhone)
         run: node scripts/release/version.mjs check
+      - name: Identidad visible aplicada en todas las plataformas (docs/IDENTITY.md)
+        run: node scripts/identity.mjs check
       - run: npm run build:single
 
   e2e-linux:

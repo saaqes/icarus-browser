@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Identidad visible de la app. La escribe scripts/identity.mjs: no la edites a mano. -->
+<resources>
+    <!-- true: el lanzador muestra siempre el nombre y el icono de la identidad, sea cual sea el estilo. -->
+    <bool name="custom_identity">false</bool>
+    <color name="icarus_identity_background">#FFFFFF</color>
+</resources>

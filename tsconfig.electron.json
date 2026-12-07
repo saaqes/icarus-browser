@@ -17,6 +17,6 @@
     "noImplicitOverride": true,
     "sourceMap": false
   },
-  "include": ["electron/**/*.ts", "src/types/native.ts"],
+  "include": ["electron/**/*.ts", "src/types/native.ts", "src/services/identity/buildFiles.ts"],
   "exclude": ["electron/**/*.test.ts"]
 }

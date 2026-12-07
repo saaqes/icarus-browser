@@ -1,9 +1,10 @@
-/** Nombre de la aplicación (ICARUS Browser, ICARUS Esencial o ICARUS Panorama), según el icono elegido. */
+/**
+ * Nombre visible de la aplicación: el personalizado en Apariencia, el de la compilación o el
+ * del icono elegido (ICARUS Browser, ICARUS Esencial o ICARUS Panorama).
+ */
 
-import { useMessages } from '../i18n';
-import { useAppearance } from './useAppearance';
+import { useAppIdentity } from './useAppIdentity';
 
 export function useAppName(): string {
-  const m = useMessages();
-  return m.app.styleNames[useAppearance().appIcon];
+  return useAppIdentity().name;
 }

@@ -7,6 +7,7 @@
 import { ipcMain, type BrowserWindow, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
 import type { ClearDataOptions, DesktopPreferences, SaveTextResult } from '../../src/types/native';
 import type { ThemeId } from '../../src/types/settings';
+import { isIdentityIconDataUrl, validateIdentityName } from '../../src/services/identity/rules';
 import { BRAND_STYLES } from './branding';
 import type { DownloadManager } from './downloads';
 import type { FaviconService } from './favicons';
@@ -40,6 +41,7 @@ export interface IpcContext {
   setTitleBarColors: (color: string, symbolColor: string) => void;
   saveTextFile: (name: string, content: string) => Promise<SaveTextResult>;
   setStyle: (style: ThemeId) => void;
+  setIdentity: (name: string | null, icon: string | null) => void;
 }
 
 const TAB_COMMANDS = ['back', 'forward', 'reload', 'stop', 'close'] as const;
@@ -127,6 +129,16 @@ export function registerIpc(context: IpcContext): void {
   );
 
   on('icarus:window:style', (style) => context.setStyle(assertOneOf(style, BRAND_STYLES, 'style')));
+  on('icarus:window:identity', (name, icon) => {
+    let validName: string | null = null;
+    if (name !== null) {
+      const result = validateIdentityName(assertString(name, 'name', 200));
+      if (!result.ok) throw new IpcValidationError(`name: ${result.reason}`);
+      validName = result.name;
+    }
+    if (icon !== null && !isIdentityIconDataUrl(icon)) throw new IpcValidationError('icon');
+    context.setIdentity(validName, icon);
+  });
   handle('icarus:files:save-text', (name, content) => context.saveTextFile(assertString(name, 'name', 120), assertString(content, 'content', 16 * 1024 * 1024)));
 
   handle('icarus:history:list', () => context.history.list());

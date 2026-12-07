@@ -60,6 +60,8 @@ struct ContentView: View {
         // Icono de la app (el del estilo o el elegido aparte), no al arrancar: solo cuando cambia.
         .onChange(of: services.settings.launcherIcon) { icon in AppIcon.apply(icon) }
         .task {
+            // Compilada con identidad propia: su icono (el principal) sustituye a una variante anterior.
+            if AppIcon.customIdentity { AppIcon.apply(services.settings.launcherIcon) }
             notifyUpdate()
             await updates.checkIfDue()
         }

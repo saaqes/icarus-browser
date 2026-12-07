@@ -2,6 +2,10 @@
 # Windows: instalador NSIS (.exe) y paquete portátil (.zip), ambos x64.
 # macOS: imagen de disco (.dmg) y .zip para Apple Silicon (arm64) e Intel (x64).
 # Linux: AppImage x64.
+# Nombre interno (no cambia nunca: de él dependen el ejecutable, la carpeta de datos del
+# usuario, el desinstalador y las actualizaciones). El nombre visible y los iconos están en
+# las anclas &identityName, &identityIco e &identityPng: las escribe scripts/identity.mjs
+# (ver docs/IDENTITY.md); no las edites a mano.
 appId: io.github.saaqes.icarusbrowser
 productName: ICARUS Browser
 copyright: Copyright © 2026 ICARUS Browser
@@ -28,7 +32,7 @@ win:
       arch: [x64]
     - target: zip
       arch: [x64]
-  icon: build/icon.ico
+  icon: &identityIco build/icon.ico
   artifactName: ICARUS-Browser-${version}-win-${arch}.${ext}
 nsis:
   oneClick: false
@@ -37,10 +41,11 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: ICARUS Browser
-  uninstallDisplayName: ICARUS Browser
-  installerIcon: build/icon.ico
-  uninstallerIcon: build/icon.ico
+  # Si el nombre visible cambia, el instalador renombra los accesos directos al actualizar.
+  shortcutName: &identityName "ICARUS Browser"
+  uninstallDisplayName: *identityName
+  installerIcon: *identityIco
+  uninstallerIcon: *identityIco
   # Los datos del usuario (%APPDATA%\ICARUS Browser) se conservan al actualizar y al desinstalar.
   deleteAppDataOnUninstall: false
   artifactName: ICARUS-Browser-Setup-${version}.${ext}
@@ -48,8 +53,11 @@ nsis:
 # sin empaquetar para la prueba de humo de CI.
 linux:
   target: [AppImage]
-  icon: build/icon.png
+  icon: &identityPng build/icon.png
   category: Network
+  desktop:
+    entry:
+      Name: *identityName
   artifactName: ICARUS-Browser-${version}-linux-x64.${ext}
 mac:
   target:
@@ -57,7 +65,7 @@ mac:
       arch: [arm64, x64]
     - target: zip
       arch: [arm64, x64]
-  icon: build/icon.png
+  icon: *identityPng
   category: public.app-category.productivity
   # Firma ad hoc («-»): Apple Silicon no ejecuta binarios sin firmar. No hay firma de
   # Developer ID ni notarización (requieren una cuenta de desarrollador de Apple), así
@@ -67,12 +75,15 @@ mac:
   gatekeeperAssess: false
   artifactName: ICARUS-Browser-${version}-mac-${arch}.${ext}
   extendInfo:
+    # Nombre del menú y del Dock; la app sigue llamándose «ICARUS Browser.app» por dentro.
+    CFBundleName: *identityName
+    CFBundleDisplayName: *identityName
     NSCameraUsageDescription: Algunos sitios web piden la cámara (por ejemplo, para videollamadas). ICARUS te pregunta antes de permitirlo.
     NSMicrophoneUsageDescription: Algunos sitios web piden el micrófono (por ejemplo, para videollamadas). ICARUS te pregunta antes de permitirlo.
     NSLocationUsageDescription: Algunos sitios web piden tu ubicación (por ejemplo, mapas). ICARUS te pregunta antes de compartirla.
     NSLocationWhenInUseUsageDescription: Algunos sitios web piden tu ubicación (por ejemplo, mapas). ICARUS te pregunta antes de compartirla.
 dmg:
-  title: ICARUS Browser ${version}
+  title: "ICARUS Browser ${version}"
   artifactName: ICARUS-Browser-${version}-mac-${arch}.${ext}
 # Endurecimiento del ejecutable de Electron.
 electronFuses:

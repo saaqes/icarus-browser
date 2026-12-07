@@ -11,5 +11,7 @@ export const STORAGE_KEYS = {
   /** Sesión guardada justo antes de reiniciar para actualizar (se restaura una vez). */
   updateRestartSession: 'icarus.updateRestartSession',
   backgroundImage: 'icarus.backgroundImage',
+  /** Nombre e icono personalizados de la aplicación (Apariencia → Identidad). */
+  identity: 'icarus.identity',
   bookmarks: 'icarus.bookmarks',
 } as const;

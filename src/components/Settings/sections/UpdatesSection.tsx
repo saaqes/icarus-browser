@@ -1,12 +1,12 @@
+import { useAppIdentity } from '../../../hooks/useAppIdentity';
 import { useAppName } from '../../../hooks/useAppName';
-import { useAppearance } from '../../../hooks/useAppearance';
 import { useNative, useUpdateState } from '../../../hooks/useNative';
 import { useBrowser } from '../../BrowserShell/BrowserContext';
 import { useMessages } from '../../../i18n';
 import { formatBytes } from '../../../services/format';
 import type { UpdateState } from '../../../types/native';
 import type { ThemeId } from '../../../types/settings';
-import { IcarusMark } from '../../common/IcarusLogo';
+import { AppMarkView } from '../../common/AppMark';
 import { Icon } from '../../common/Icon';
 import { RadioList, Toggle } from '../../common/Controls';
 import { isUpdateInProgress, KeychainNotice, UpdateButtons, UpdateFacts, UpdateStatus, useUpdateActions, type UpdateActions } from '../../Updates/UpdateControls';
@@ -16,9 +16,9 @@ export function UpdatesSection() {
   const native = useNative();
   const state = useUpdateState();
   const actions = useUpdateActions();
-  const { appIcon } = useAppearance();
+  const identity = useAppIdentity();
   if (!native || !state || !actions) return null;
-  return <UpdatesView state={state} platform={native.platform} actions={actions} appIcon={appIcon} />;
+  return <UpdatesView state={state} platform={native.platform} actions={actions} identity={identity} />;
 }
 
 /** Contenido de la sección (separado para probar cada estado). */
@@ -26,13 +26,13 @@ export function UpdatesView({
   state,
   platform,
   actions,
-  appIcon = 'icarus',
+  identity,
 }: {
   state: UpdateState;
   platform: string;
   actions: UpdateActions;
-  /** Variante del icono y el nombre de la aplicación. */
-  appIcon?: ThemeId;
+  /** Nombre e icono de la aplicación (por defecto, los originales de ICARUS). */
+  identity?: { name: string; iconUrl: string | null; variant: ThemeId };
 }) {
   const m = useMessages();
   const t = m.updates;
@@ -77,7 +77,7 @@ export function UpdatesView({
 
       <SettingsCard title={t.installed}>
         <div className="update-summary">
-          <IcarusMark size={48} tile variant={appIcon} />
+          <AppMarkView size={48} iconUrl={identity?.iconUrl ?? null} variant={identity?.variant ?? 'icarus'} />
           <div className="update-summary__text">
             <p className="update-summary__version">{t.version(state.currentVersion)}</p>
             <p className="update-summary__meta">
@@ -92,7 +92,7 @@ export function UpdatesView({
             </button>
           )}
         </div>
-        {supported && <UpdateFacts state={state} appName={m.app.styleNames[appIcon]} />}
+        {supported && <UpdateFacts state={state} appName={identity?.name ?? m.app.styleNames.icarus} />}
         {supported && <UpdateStatus state={state} />}
         {supported && <KeychainNotice state={state} />}
         {supported && (!available || isUpdateInProgress(state)) && <UpdateButtons state={state} actions={actions} />}

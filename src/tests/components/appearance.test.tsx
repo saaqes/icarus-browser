@@ -141,3 +141,73 @@ describe('Icono de la aplicación (Configuración → Apariencia)', () => {
     expect(document.title).toBe('ICARUS Browser');
   });
 });
+
+describe('Identidad de la aplicación (Configuración → Apariencia)', () => {
+  const PNG = 'data:image/png;base64,iVBORw0KGgo=';
+
+  async function openIdentity(user: ReturnType<typeof renderApp>['user']) {
+    await openSettingsFromMenu(user);
+    await user.click(screen.getByRole('button', { name: 'Apariencia' }));
+    return screen.getByRole('textbox', { name: 'Nombre' });
+  }
+
+  it('cambia el nombre con vista previa, lo conserva al reiniciar y se restaura', async () => {
+    const first = renderApp();
+    const name = await openIdentity(first.user);
+    const preview = screen.getByTestId('identity-preview-window');
+    expect(screen.getByRole('button', { name: 'Restaurar identidad original' })).toBeDisabled();
+
+    await first.user.type(name, 'Nova');
+    // La vista previa muestra el nombre antes de aplicarlo; la ventana todavía no.
+    expect(preview).toHaveTextContent('Nova');
+    expect(document.title).toBe('ICARUS Browser');
+    await first.user.click(screen.getByRole('button', { name: 'Aplicar nombre' }));
+    expect(document.title).toBe('Nova');
+    expect(first.services.identity.getSnapshot()).toEqual({ name: 'Nova', icon: null, iconSource: '' });
+    // El nombre personalizado gana a las variantes de los estilos; el estilo no cambia.
+    await first.user.click(within(screen.getByRole('group', { name: 'Icono de la aplicación' })).getByRole('radio', { name: /Panorama \(estilo Edge\)/ }));
+    expect(document.title).toBe('Nova');
+    expect(first.root()).toHaveAttribute('data-theme', 'icarus');
+    first.unmount();
+
+    const second = renderApp({ storage: first.storage });
+    expect(document.title).toBe('Nova');
+    await openIdentity(second.user);
+    await second.user.click(screen.getByRole('button', { name: 'Restaurar identidad original' }));
+    await second.user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Restaurar' }));
+    expect(document.title).toBe('ICARUS Panorama');
+    expect(second.services.identity.getSnapshot()).toEqual({ name: null, icon: null, iconSource: '' });
+    expect(screen.getByRole('textbox', { name: 'Nombre' })).toHaveValue('');
+  });
+
+  it('no acepta el nombre de otro navegador ni caracteres no válidos', async () => {
+    const { user, services } = renderApp();
+    const name = await openIdentity(user);
+    await user.type(name, 'Google Chrome');
+    await user.click(screen.getByRole('button', { name: 'Aplicar nombre' }));
+    expect(screen.getByText(/Ese nombre es de otro navegador/)).toHaveAttribute('role', 'alert');
+    expect(name).toHaveAttribute('aria-invalid', 'true');
+    expect(document.title).toBe('ICARUS Browser');
+    await user.clear(name);
+    await user.type(name, 'Mi:Navegador');
+    await user.click(screen.getByRole('button', { name: 'Aplicar nombre' }));
+    expect(screen.getByText(/El nombre no puede llevar/)).toHaveAttribute('role', 'alert');
+    expect(services.identity.getSnapshot().name).toBeNull();
+  });
+
+  it('un icono personalizado sustituye a las variantes de los estilos hasta quitarlo', async () => {
+    const { user, services } = renderApp();
+    await openIdentity(user);
+    services.identity.set({ name: null, icon: PNG, iconSource: 'logo.png' });
+    const variants = await screen.findByRole('group', { name: 'Icono de la aplicación' });
+    expect(variants).toBeDisabled();
+    expect(screen.getByText(/Ahora se usa el icono de tu identidad personalizada/)).toBeInTheDocument();
+    expect(screen.getByText('Imagen: logo.png')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Exportar identidad para compilar' })).toBeEnabled();
+    expect(document.querySelector('.identity-preview img.app-mark')).not.toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Usar el icono original' }));
+    expect(services.identity.getSnapshot().icon).toBeNull();
+    expect(screen.getByRole('group', { name: 'Icono de la aplicación' })).toBeEnabled();
+  });
+});

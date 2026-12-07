@@ -8,12 +8,26 @@
  *   preload y en la sesión «persist:icarus-web».
  */
 
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { app, Menu, nativeImage, net, session, shell, webContents, type WebContents } from 'electron';
+import { app, Menu, nativeImage, net, session, shell, webContents, type NativeImage, type WebContents } from 'electron';
 import type { ClearDataOptions, DesktopPreferences, NativeEvent } from '../../src/types/native';
 import type { ThemeId } from '../../src/types/settings';
 import { macMenuTemplate } from './appMenu';
-import { sanitizeBranding, shortcutIcon, shortcutsToUpdate, STYLE_ICON_FILES, STYLE_NAMES, windowsShortcutPaths } from './branding';
+import { buildIco, ICO_SIZES } from '../../src/services/identity/ico';
+import { ORIGINAL_APP_NAME } from '../../src/services/identity/rules';
+import {
+  BUILD_IDENTITY_ICON_FILE,
+  customIconFiles,
+  resolveIdentity,
+  sanitizeBranding,
+  shortcutFiles,
+  shortcutIcon,
+  shortcutsToUpdate,
+  windowIconPath,
+  windowsShortcutPaths,
+} from './branding';
 import { DownloadManager } from './downloads';
 import { FaviconService } from './favicons';
 import { HistoryStore } from './history';
@@ -44,8 +58,11 @@ import { UpdateService, type UpdateInstaller } from './updates';
 import { readBuildInfo, updateConfig } from './updateSetup';
 import { createMainWindow } from './window';
 
-// Carpeta de datos alternativa (pruebas automáticas o instalación portátil).
+// Carpeta de datos alternativa (pruebas automáticas o instalación portátil). Si no, la del
+// nombre interno, nunca la del visible: los perfiles, el historial y las contraseñas siguen en
+// el mismo sitio aunque cambie la identidad de la aplicación (ver branding.ts).
 if (process.env.ICARUS_USER_DATA_DIR) app.setPath('userData', resolve(process.env.ICARUS_USER_DATA_DIR));
+else app.setPath('userData', join(app.getPath('appData'), ORIGINAL_APP_NAME));
 
 const devServerUrl = !app.isPackaged ? process.env.ICARUS_DEV_SERVER_URL : undefined;
 const WEB_PARTITION = 'persist:icarus-web';
@@ -113,21 +130,31 @@ async function start(): Promise<void> {
     if (!window.isDestroyed()) window.webContents.send('icarus:event', event);
   };
 
-  // Icono y nombre de la aplicación según el estilo (diseños propios, ver branding.ts).
-  // Se recuerda para aplicarlo al arrancar, antes de que cargue la interfaz, y para
-  // recuperar los accesos directos que el instalador rehace al actualizar.
+  // Icono y nombre de la aplicación: los del estilo, los de la compilación o los elegidos en
+  // Apariencia (ver branding.ts). Se recuerdan para aplicarlos al arrancar, antes de que cargue
+  // la interfaz, y para recuperar los accesos directos que el instalador rehace al actualizar.
   const branding = new JsonFile(join(dataDir, 'branding.json'), { version: 1, defaults: () => sanitizeBranding(null), sanitize: sanitizeBranding, delayMs: 0 });
   const iconsDir = app.isPackaged ? join(process.resourcesPath, 'icons') : join(app.getAppPath(), 'build', 'icons');
-  const applyStyle = (style: ThemeId) => {
-    const file = STYLE_ICON_FILES[style];
-    const image = nativeImage.createFromPath(join(iconsDir, `${file}.${process.platform === 'win32' ? 'ico' : 'png'}`));
-    if (!image.isEmpty()) {
-      if (process.platform === 'darwin') app.dock?.setIcon(image);
-      else if (!window.isDestroyed()) window.setIcon(image);
+  const identityDir = join(dataDir, 'identidad');
+  const buildIdentity = readBuildInfo(join(__dirname, '..', '..')).identity;
+  let appliedIcon = '';
+  const applyIdentity = () => {
+    const identity = resolveIdentity(branding.get(), buildIdentity);
+    const iconPath = windowIconPath(identity.icon, { iconsDir, identityDir }, process.platform);
+    if (iconPath !== appliedIcon) {
+      const image = nativeImage.createFromPath(iconPath);
+      if (!image.isEmpty()) {
+        appliedIcon = iconPath;
+        if (process.platform === 'darwin') app.dock?.setIcon(image);
+        else if (!window.isDestroyed()) window.setIcon(image);
+      }
     }
-    if (process.platform === 'darwin') app.setAboutPanelOptions({ applicationName: STYLE_NAMES[style], applicationVersion: app.getVersion() });
+    if (process.platform === 'darwin') {
+      app.setAboutPanelOptions({ applicationName: identity.name, applicationVersion: app.getVersion() });
+      Menu.setApplicationMenu(Menu.buildFromTemplate(macMenuTemplate(identity.name)));
+    }
     if (process.platform === 'win32' && app.isPackaged) {
-      const wanted = shortcutIcon(style, iconsDir, process.execPath);
+      const wanted = shortcutIcon(identity.icon, { iconsDir, identityDir }, process.execPath);
       const read = (path: string) => {
         try {
           return shell.readShortcutLink(path);
@@ -135,15 +162,82 @@ async function start(): Promise<void> {
           return null; // No existe o no se puede leer.
         }
       };
-      for (const path of shortcutsToUpdate(windowsShortcutPaths(app.getPath('appData'), app.getPath('desktop')), read, process.execPath, wanted)) {
+      const paths = windowsShortcutPaths(app.getPath('appData'), app.getPath('desktop'), shortcutFiles(buildIdentity));
+      for (const path of shortcutsToUpdate(paths, read, process.execPath, wanted)) {
         // Se conserva todo lo demás del acceso directo (destino, AppUserModelID…): solo cambia el icono.
         const link = read(path);
-        if (!link || !shell.writeShortcutLink(path, 'update', { ...link, ...wanted })) console.warn(`[estilo] No se pudo cambiar el icono de ${path}`);
+        if (!link || !shell.writeShortcutLink(path, 'update', { ...link, ...wanted })) console.warn(`[identidad] No se pudo cambiar el icono de ${path}`);
       }
     }
-    if (branding.get().style !== style) branding.set({ style });
   };
-  applyStyle(branding.get().style);
+  const applyStyle = (style: ThemeId) => {
+    if (branding.get().style !== style) branding.set({ ...branding.get(), style });
+    applyIdentity();
+  };
+  /**
+   * Guarda el icono personalizado como PNG y .ico (16–256 px) en la carpeta «identidad» de los
+   * datos de ICARUS, con el hash en el nombre (Windows guarda en caché los iconos por ruta), y
+   * borra los anteriores. Devuelve el hash o null si la imagen no se puede usar.
+   */
+  const storeCustomIcon = (dataUrl: string): string | null => {
+    const hash = createHash('sha256').update(dataUrl).digest('hex');
+    const files = customIconFiles(identityDir, hash);
+    if (existsSync(files.png) && existsSync(files.ico)) return hash;
+    const image: NativeImage = nativeImage.createFromDataURL(dataUrl);
+    const size = image.getSize();
+    if (image.isEmpty() || size.width < 16 || size.height < 16) return null;
+    const square = Math.min(size.width, size.height);
+    const png = image.resize({ width: Math.min(square, 1024), height: Math.min(square, 1024), quality: 'best' }).toPNG();
+    const ico = buildIco(ICO_SIZES.map((side) => ({ size: side, png: image.resize({ width: side, height: side, quality: 'best' }).toPNG() })));
+    mkdirSync(identityDir, { recursive: true });
+    writeFileSync(files.png, png);
+    writeFileSync(files.ico, ico);
+    return hash;
+  };
+  /** Borra los iconos personalizados que ya no se usan (todos, si `keep` es null). */
+  const removeCustomIcons = (keep: string | null) => {
+    if (!existsSync(identityDir)) return;
+    const kept = keep ? Object.values(customIconFiles(identityDir, keep)) : [];
+    for (const file of readdirSync(identityDir)) {
+      const path = join(identityDir, file);
+      if (/^icono-[0-9a-f]{16}\.(png|ico)$/.test(file) && !kept.includes(path)) rmSync(path, { force: true });
+    }
+  };
+  const setIdentity = (name: string | null, icon: string | null) => {
+    let iconHash: string | null = null;
+    if (icon) {
+      try {
+        iconHash = storeCustomIcon(icon);
+      } catch (error) {
+        console.warn('[identidad] No se pudo guardar el icono:', (error as Error).message);
+      }
+      if (!iconHash) return; // Se mantiene el icono anterior.
+    }
+    const current = branding.get();
+    if (current.custom.name !== name || current.custom.iconHash !== iconHash) branding.set({ ...current, custom: { name, iconHash } });
+    applyIdentity();
+    try {
+      removeCustomIcons(iconHash);
+    } catch {
+      // Un archivo en uso se borrará la próxima vez.
+    }
+  };
+  // Un icono personalizado cuyos archivos ya no existen (carpeta de datos copiada a medias): el original.
+  const saved = branding.get();
+  if (saved.custom.iconHash && !existsSync(customIconFiles(identityDir, saved.custom.iconHash).png)) {
+    branding.set({ ...saved, custom: { ...saved.custom, iconHash: null } });
+  }
+  applyIdentity();
+  /** Identidad de la compilación para la interfaz (su icono, como PNG en data URL). */
+  const buildIdentityForUi = () => {
+    if (buildIdentity.name === null && !buildIdentity.icon) return null;
+    let icon: string | null = null;
+    if (buildIdentity.icon) {
+      const image = nativeImage.createFromPath(join(iconsDir, `${BUILD_IDENTITY_ICON_FILE}.png`));
+      if (!image.isEmpty()) icon = image.resize({ width: 256, height: 256, quality: 'best' }).toDataURL();
+    }
+    return { name: buildIdentity.name, icon };
+  };
 
   const history = new HistoryStore(join(dataDir, 'history.json'), () => emit({ type: 'history-changed' }));
   const favicons = new FaviconService(webSession, join(dataDir, 'favicons.json'));
@@ -256,6 +350,7 @@ async function start(): Promise<void> {
       chromiumVersion: process.versions.chrome ?? '',
       engineName: `Chromium ${process.versions.chrome ?? ''}`.trim(),
       dataDirectory: dataDir,
+      buildIdentity: buildIdentityForUi(),
     }),
     storage,
     tabs,
@@ -277,6 +372,7 @@ async function start(): Promise<void> {
     },
     saveTextFile: (name, content) => saveTextFile(window.isDestroyed() ? null : window, name, content),
     setStyle: applyStyle,
+    setIdentity,
   });
 
   // Las ventanas que la interfaz intente abrir se convierten en pestañas.
