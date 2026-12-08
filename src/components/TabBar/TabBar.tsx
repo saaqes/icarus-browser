@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+import { useServices } from '../../app/ServicesContext';
 import { useAppearance } from '../../hooks/useAppearance';
 import { useMessages } from '../../i18n';
 import type { PagePresentation } from '../../services/tabs/pages';
@@ -8,6 +10,8 @@ import { IcarusMark } from '../common/IcarusLogo';
 import { MenuButton, type MenuEntry } from '../common/Menu';
 import { useBrowser } from '../BrowserShell/BrowserContext';
 import { shortAddress } from '../../services/custom-addresses/display';
+import { parseWebUrl } from '../../services/url-resolution/urlUtils';
+import type { Tab } from '../../types/tabs';
 import './TabBar.css';
 
 function TabIcon({ presentation, loading, favicon }: { presentation: PagePresentation; loading: boolean; favicon: string | null }) {
@@ -37,13 +41,33 @@ export function TabBar() {
   const m = useMessages();
   const { themeId } = useAppearance();
   const { session, describe, activateTab, closeTab, newTab, webState } = useBrowser();
+  const windows = useServices().native?.platform === 'win32';
+  // Como la barra en Windows: si una página con dirección personalizada pasa por una ruta
+  // del mismo sitio sin ella antes de llegar a la sección final, mientras carga la pestaña
+  // muestra «…» en lugar de la URL real (solo mientras la página no tiene un <title> propio).
+  const lastAlias = useRef(new Map<string, string>());
+  const present = (tab: Tab) => {
+    const presentation = describe(getCurrentEntry(tab).page);
+    const address = presentation.kind === 'web' ? shortAddress(presentation.addressUrl) : '';
+    const origin = windows && presentation.kind === 'web' ? parseWebUrl(presentation.realUrl)?.origin : undefined;
+    if (origin && presentation.customAddress) {
+      lastAlias.current.set(tab.id, origin);
+    } else if (origin && tab.loading && lastAlias.current.get(tab.id) === origin) {
+      // La dirección no se muestra nunca; el título solo si la página ya tiene uno propio.
+      const untitled = presentation.title === address || presentation.title === presentation.realUrl;
+      return { presentation: untitled ? { ...presentation, title: '…' } : presentation, address: '…' };
+    } else {
+      lastAlias.current.delete(tab.id);
+    }
+    return { presentation, address };
+  };
 
   // Como Microsoft Edge y Google Chrome, los estilos Panorama y Esencial no muestran la marca
   // de la aplicación en la esquina: un botón con un chevron abre la lista de pestañas abiertas.
   const tabListButton = themeId === 'edge-inspired' || themeId === 'google-inspired';
   const tabMenu: MenuEntry[] = [
     ...session.tabs.map((tab) => {
-      const presentation = describe(getCurrentEntry(tab).page);
+      const { presentation } = present(tab);
       return {
         id: tab.id,
         label: presentation.title,
@@ -68,10 +92,10 @@ export function TabBar() {
       )}
       <div className="tabstrip__tabs" role="tablist" aria-label={m.tabs.list}>
         {session.tabs.map((tab) => {
-          const presentation = describe(getCurrentEntry(tab).page);
+          const { presentation, address } = present(tab);
           const active = tab.id === session.activeTabId;
           // Como en la barra: la dirección personalizada si la página está dentro de su destino.
-          const tooltip = presentation.kind === 'web' ? `${presentation.title}\n${shortAddress(presentation.addressUrl)}` : presentation.title;
+          const tooltip = presentation.kind === 'web' ? `${presentation.title}\n${address}` : presentation.title;
           return (
             <div key={tab.id} className={`tab${active ? ' is-active' : ''}`} title={tooltip}>
               <button

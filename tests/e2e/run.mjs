@@ -181,6 +181,19 @@ const server = http.createServer((request, response) => {
       });
     case '/texto.html':
       return send(200, 'text/html; charset=utf-8', page('Texto', '<p>Cuaderno de vuelo</p><p>El vuelo de ICARUS</p><p>Plan de vuelo nocturno</p>'));
+    case '/seccion/uno.html':
+      return send(200, 'text/html; charset=utf-8', page('Sección uno', '<a id="siguiente" href="/puente">Siguiente</a>'));
+    case '/seccion/dos.html':
+      return send(200, 'text/html; charset=utf-8', page('Sección dos', '<p>Destino final</p>'));
+    case '/puente':
+      // Ruta intermedia fuera de /seccion/ (sin dirección personalizada) que sigue cargando
+      // mientras la página salta a la sección final, como hacen algunas aplicaciones web.
+      response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+      response.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Puente</title>${' '.repeat(2048)}<script>setTimeout(() => location.replace('/seccion/dos.html'), 800)</script></head><body><p>Un momento…`);
+      slowResponses.add(response);
+      response.on('close', () => slowResponses.delete(response));
+      setTimeout(() => response.end('</p></body></html>'), 4000);
+      return undefined;
     case '/salto':
       // Redirección dentro del mismo sitio: se sigue mostrando la dirección personalizada.
       return send(302, 'text/plain', 'Redirigiendo', { location: '/b.html' });
@@ -304,9 +317,20 @@ async function openSettings(section) {
 
 /** Texto visible de la barra sin foco (dirección en forma corta). */
 const shownAddress = () => win.evaluate(() => document.querySelector('.omnibox__display')?.textContent ?? '');
-/** Todo el texto de la barra (chip de seguridad incluido) y el título emergente de la pestaña activa. */
+/**
+ * Todo el texto de la barra (etiqueta de seguridad incluida) y el título emergente de la pestaña
+ * activa, sin el chip del sitio real: en Windows el host real se muestra a propósito junto al
+ * candado; la dirección en sí nunca puede ser la real.
+ */
 const visibleChrome = () =>
-  win.evaluate(() => `${document.querySelector('.omnibox')?.textContent ?? ''} ${document.querySelector('.tab.is-active')?.getAttribute('title') ?? ''}`);
+  win.evaluate(() => {
+    const omnibox = document.querySelector('.omnibox')?.cloneNode(true);
+    omnibox?.querySelectorAll('.omnibox__site-host').forEach((chip) => chip.remove());
+    return `${omnibox?.textContent ?? ''} ${document.querySelector('.tab.is-active')?.getAttribute('title') ?? ''}`;
+  });
+/** Host real que muestra el chip del sitio (solo Windows, con dirección personalizada); null si no hay chip. */
+const siteHostChip = () => win.evaluate(() => document.querySelector('.omnibox__site-host')?.textContent ?? null);
+const windowsChip = process.platform === 'win32';
 const securityState = () => win.evaluate(() => document.querySelector('.omnibox__info')?.getAttribute('data-security') ?? null);
 /**
  * Dirección visible en forma corta. En Panorama (Edge) la barra siempre lleva el protocolo
@@ -556,6 +580,10 @@ await step('12. A · Dirección personalizada: la barra muestra solo miweb.com y
   const chrome = await visibleChrome();
   assert(!chrome.includes('127.0.0.1') && !/alias|\.icarus/i.test(chrome), `La barra o la pestaña muestran la dirección original o un alias: ${chrome}`);
   assert((await addressBar().inputValue()) === 'http://miweb.com/a.html', 'El campo no contiene la dirección personalizada completa');
+  // En Windows, el sitio real se ve aparte, junto al candado (nunca en la dirección).
+  const chip = await siteHostChip();
+  if (windowsChip) assert(chip === new URL(base).host, `El chip del sitio no muestra el host real: ${chip}`);
+  else assert(chip === null, `Fuera de Windows no debe haber chip del sitio: ${chip}`);
   // Seguridad real: la página es HTTP, así que se indica «No seguro».
   assert((await securityState()) === 'insecure', `Estado de seguridad inesperado: ${await securityState()}`);
   assert(await win.getByRole('button', { name: 'No seguro · Ver información del sitio' }).isVisible(), 'No se muestra «No seguro»');
@@ -746,7 +774,9 @@ await step('18. B y D · Editar sin .icarus; rutas, pushState, fragmentos y redi
   await win.evaluate(() => {
     const sample = () => {
       const tab = document.querySelector('.tab.is-active');
-      window.__muestras.push(`${document.querySelector('.omnibox')?.textContent ?? ''} | ${tab?.textContent ?? ''} | ${tab?.getAttribute('title') ?? ''} | ${document.title}`);
+      const omnibox = document.querySelector('.omnibox')?.cloneNode(true);
+      omnibox?.querySelectorAll('.omnibox__site-host').forEach((chip) => chip.remove());
+      window.__muestras.push(`${omnibox?.textContent ?? ''} | ${tab?.textContent ?? ''} | ${tab?.getAttribute('title') ?? ''} | ${document.title}`);
     };
     window.__muestras = [];
     window.__observador = new MutationObserver(sample);
@@ -773,6 +803,57 @@ await step('18. B y D · Editar sin .icarus; rutas, pushState, fragmentos y redi
   await eventually(async () => (await visibleUrl()) === `${local}/b.html`, 'La redirección a otro sitio no se completó');
   await expectShown(`${localHost}/b.html`, 'Tras una redirección a otro sitio');
   return 'enlace, pushState, fragmento, carga con título lento (sin la dirección real en ningún momento) y redirección interna → otraweb.com · redirección externa → dirección real';
+});
+
+await step('18b. Transición entre dos páginas con dirección personalizada pasando por una ruta sin ella', async () => {
+  // 127.0.0.1 ya tiene dirección general (paso 12): se usa el mismo servidor como localhost.
+  await addCustomAddress(`${local}/seccion/`, 'panel.com');
+  await win.keyboard.press('Control+T');
+  await go(`${local}/seccion/uno.html`);
+  await waitForActiveTab('Sección uno');
+  await expectShown('panel.com/uno.html');
+  if (windowsChip) await eventually(async () => (await siteHostChip()) === localHost, 'El chip del sitio no muestra el host real');
+  // Se registra cada cambio de la interfaz durante la transición.
+  await win.evaluate(() => {
+    const sample = () => {
+      const tab = document.querySelector('.tab.is-active');
+      window.__transicion.push({
+        shown: document.querySelector('.omnibox__display')?.textContent ?? '',
+        chip: document.querySelector('.omnibox__site-host')?.textContent ?? null,
+        tab: `${tab?.textContent ?? ''} | ${tab?.getAttribute('title') ?? ''}`,
+      });
+    };
+    window.__transicion = [];
+    window.__observadorTransicion = new MutationObserver(sample);
+    window.__observadorTransicion.observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+    sample();
+  });
+  await pageEval('/seccion/uno.html', "document.getElementById('siguiente').click(); true");
+  await waitForActiveTab('Sección dos');
+  await expectShown('panel.com/dos.html', 'Al llegar a la segunda página');
+  const samples = await win.evaluate(() => {
+    window.__observadorTransicion.disconnect();
+    return window.__transicion;
+  });
+  const between = samples.filter((sample) => sample.shown === '…');
+  // La transición estable («…» y chip del sitio) es propia de Windows; en las demás
+  // plataformas la ruta intermedia se muestra tal cual, como antes.
+  if (windowsChip) {
+    const leaked = samples.find((sample) => /localhost|\/puente/.test(`${sample.shown} ${sample.tab}`));
+    assert(!leaked, `La dirección real apareció durante la transición: ${JSON.stringify(leaked)}`);
+    assert(between.length > 0, `No se mostró el estado intermedio «…»: ${samples.map((sample) => sample.shown).join(' → ')}`);
+    assert(between.every((sample) => sample.chip === localHost), 'En la transición el chip no muestra el host real');
+    assert((await siteHostChip()) === localHost, 'Tras la transición el chip no muestra el host real');
+  }
+  const path = [...new Set(samples.map((sample) => sample.shown).filter(Boolean))].join(' → ');
+  await win.keyboard.press('Control+W');
+  // Se quita para no cambiar lo que esperan las pruebas siguientes.
+  const editor = await openAddressEditor();
+  await editor.getByRole('list', { name: 'Direcciones personalizadas' }).getByRole('button', { name: /^Eliminar .*panel\.com/ }).click();
+  await win.getByRole('alertdialog', { name: 'Eliminar dirección personalizada' }).getByRole('button', { name: 'Eliminar' }).click();
+  await editor.getByRole('button', { name: 'Cerrar' }).first().click();
+  await win.keyboard.press('Escape');
+  return path;
 });
 
 await step('19. Protocolos peligrosos bloqueados (barra y enlaces)', async () => {
