@@ -354,9 +354,6 @@ export function AddressBar() {
       lastAlias.current = null;
     }
   }, [activeTab.id, betweenSections, error, origin, presentation.customAddress]);
-  const siteHost = origin && (presentation.customAddress || betweenSections) && !certificateError
-    ? new URL(origin).host
-    : null;
   const errorOpen = editing && rebaseError !== null;
   // «Editar base» aparece al editar una página web cuya dirección tiene algo que conservar.
   const canRebase = editing && !dirty && !rebase && split !== null && (split.suffix !== '' || split.entry !== null);
@@ -370,9 +367,9 @@ export function AddressBar() {
           <button
             ref={infoButtonRef}
             type="button"
-            className={`omnibox__info is-${security}${securityLabel || siteHost ? ' has-label' : ''}`}
-            aria-label={[notSecure, m.addressBar.siteInfo, siteHost].filter(Boolean).join(' · ')}
-            title={siteHost ? `${m.addressBar.siteInfo} · ${siteHost}` : m.addressBar.siteInfo}
+            className={`omnibox__info is-${security}${securityLabel ? ' has-label' : ''}`}
+            aria-label={notSecure ? `${notSecure} · ${m.addressBar.siteInfo}` : m.addressBar.siteInfo}
+            title={m.addressBar.siteInfo}
             aria-expanded={infoOpen}
             onMouseDown={(event) => {
               // Mientras se edita, el clic no quita el foco ni lo escrito antes de abrir el panel.
@@ -386,7 +383,6 @@ export function AddressBar() {
             data-icon={SECURITY_ICONS[security]}
           >
             <Icon name={SECURITY_ICONS[security]} size={16} />
-            {siteHost && <bdi className="omnibox__site-host">{siteHost}</bdi>}
             {securityLabel && <span className="omnibox__security-label">{securityLabel}</span>}
           </button>
         ) : (

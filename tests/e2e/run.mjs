@@ -317,20 +317,10 @@ async function openSettings(section) {
 
 /** Texto visible de la barra sin foco (dirección en forma corta). */
 const shownAddress = () => win.evaluate(() => document.querySelector('.omnibox__display')?.textContent ?? '');
-/**
- * Todo el texto de la barra (etiqueta de seguridad incluida) y el título emergente de la pestaña
- * activa, sin el chip del sitio real: en Windows el host real se muestra a propósito junto al
- * candado; la dirección en sí nunca puede ser la real.
- */
+/** Todo el texto de la barra (botón de seguridad incluido) y el título emergente de la pestaña activa. */
 const visibleChrome = () =>
-  win.evaluate(() => {
-    const omnibox = document.querySelector('.omnibox')?.cloneNode(true);
-    omnibox?.querySelectorAll('.omnibox__site-host').forEach((chip) => chip.remove());
-    return `${omnibox?.textContent ?? ''} ${document.querySelector('.tab.is-active')?.getAttribute('title') ?? ''}`;
-  });
-/** Host real que muestra el chip del sitio (solo Windows, con dirección personalizada); null si no hay chip. */
-const siteHostChip = () => win.evaluate(() => document.querySelector('.omnibox__site-host')?.textContent ?? null);
-const windowsChip = process.platform === 'win32';
+  win.evaluate(() => `${document.querySelector('.omnibox')?.textContent ?? ''} ${document.querySelector('.tab.is-active')?.getAttribute('title') ?? ''}`);
+const windows = process.platform === 'win32';
 const securityState = () => win.evaluate(() => document.querySelector('.omnibox__info')?.getAttribute('data-security') ?? null);
 /**
  * Dirección visible en forma corta. En Panorama (Edge) la barra siempre lleva el protocolo
@@ -580,10 +570,9 @@ await step('12. A · Dirección personalizada: la barra muestra solo miweb.com y
   const chrome = await visibleChrome();
   assert(!chrome.includes('127.0.0.1') && !/alias|\.icarus/i.test(chrome), `La barra o la pestaña muestran la dirección original o un alias: ${chrome}`);
   assert((await addressBar().inputValue()) === 'http://miweb.com/a.html', 'El campo no contiene la dirección personalizada completa');
-  // En Windows, el sitio real se ve aparte, junto al candado (nunca en la dirección).
-  const chip = await siteHostChip();
-  if (windowsChip) assert(chip === new URL(base).host, `El chip del sitio no muestra el host real: ${chip}`);
-  else assert(chip === null, `Fuera de Windows no debe haber chip del sitio: ${chip}`);
+  // El botón de conexión segura tampoco muestra el sitio real: solo el icono (y «No seguro»).
+  const infoText = await win.evaluate(() => document.querySelector('.omnibox__info')?.textContent ?? '');
+  assert(!infoText.includes('127.0.0.1'), `El botón de conexión segura muestra el sitio real: ${infoText}`);
   // Seguridad real: la página es HTTP, así que se indica «No seguro».
   assert((await securityState()) === 'insecure', `Estado de seguridad inesperado: ${await securityState()}`);
   assert(await win.getByRole('button', { name: 'No seguro · Ver información del sitio' }).isVisible(), 'No se muestra «No seguro»');
@@ -774,8 +763,7 @@ await step('18. B y D · Editar sin .icarus; rutas, pushState, fragmentos y redi
   await win.evaluate(() => {
     const sample = () => {
       const tab = document.querySelector('.tab.is-active');
-      const omnibox = document.querySelector('.omnibox')?.cloneNode(true);
-      omnibox?.querySelectorAll('.omnibox__site-host').forEach((chip) => chip.remove());
+      const omnibox = document.querySelector('.omnibox');
       window.__muestras.push(`${omnibox?.textContent ?? ''} | ${tab?.textContent ?? ''} | ${tab?.getAttribute('title') ?? ''} | ${document.title}`);
     };
     window.__muestras = [];
@@ -812,14 +800,13 @@ await step('18b. Transición entre dos páginas con dirección personalizada pas
   await go(`${local}/seccion/uno.html`);
   await waitForActiveTab('Sección uno');
   await expectShown('panel.com/uno.html');
-  if (windowsChip) await eventually(async () => (await siteHostChip()) === localHost, 'El chip del sitio no muestra el host real');
   // Se registra cada cambio de la interfaz durante la transición.
   await win.evaluate(() => {
     const sample = () => {
       const tab = document.querySelector('.tab.is-active');
       window.__transicion.push({
         shown: document.querySelector('.omnibox__display')?.textContent ?? '',
-        chip: document.querySelector('.omnibox__site-host')?.textContent ?? null,
+        omnibox: document.querySelector('.omnibox')?.textContent ?? '',
         tab: `${tab?.textContent ?? ''} | ${tab?.getAttribute('title') ?? ''}`,
       });
     };
@@ -836,14 +823,12 @@ await step('18b. Transición entre dos páginas con dirección personalizada pas
     return window.__transicion;
   });
   const between = samples.filter((sample) => sample.shown === '…');
-  // La transición estable («…» y chip del sitio) es propia de Windows; en las demás
-  // plataformas la ruta intermedia se muestra tal cual, como antes.
-  if (windowsChip) {
-    const leaked = samples.find((sample) => /localhost|\/puente/.test(`${sample.shown} ${sample.tab}`));
+  // La transición estable («…») es propia de Windows; en las demás plataformas la ruta
+  // intermedia se muestra tal cual, como antes.
+  if (windows) {
+    const leaked = samples.find((sample) => /localhost|\/puente/.test(`${sample.omnibox} ${sample.tab}`));
     assert(!leaked, `La dirección real apareció durante la transición: ${JSON.stringify(leaked)}`);
     assert(between.length > 0, `No se mostró el estado intermedio «…»: ${samples.map((sample) => sample.shown).join(' → ')}`);
-    assert(between.every((sample) => sample.chip === localHost), 'En la transición el chip no muestra el host real');
-    assert((await siteHostChip()) === localHost, 'Tras la transición el chip no muestra el host real');
   }
   const path = [...new Set(samples.map((sample) => sample.shown).filter(Boolean))].join(' → ');
   await win.keyboard.press('Control+W');

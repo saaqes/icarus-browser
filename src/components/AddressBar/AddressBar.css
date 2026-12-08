@@ -79,17 +79,6 @@
   color: var(--danger);
 }
 
-.omnibox__info:has(.omnibox__site-host) {
-  max-width: 50%;
-}
-
-.omnibox__site-host {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  direction: ltr;
-  font-size: var(--text-sm);
-}
-
 .omnibox__security-label {
   font-size: var(--text-sm);
   font-weight: 600;

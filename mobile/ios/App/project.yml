@@ -13,8 +13,8 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.2.12"
-    CURRENT_PROJECT_VERSION: "21299"
+    MARKETING_VERSION: "0.2.13"
+    CURRENT_PROJECT_VERSION: "21399"
     CODE_SIGN_STYLE: Automatic
 targets:
   ICARUS:
